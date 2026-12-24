@@ -14,6 +14,7 @@ if not torch.cuda.is_available():
 
 from hotpath.kernels.rmsnorm import residual_rmsnorm  # noqa: E402
 from hotpath.kernels.swiglu import swiglu_gate  # noqa: E402
+from hotpath.kernels.w4 import dequantize, linear, quantize, reference  # noqa: E402
 
 DTYPES = [torch.float32, torch.float16, torch.bfloat16]
 
@@ -83,3 +84,45 @@ def test_mismatched_inputs_are_refused() -> None:
         residual_rmsnorm(x, x, x[0, :4])
     with pytest.raises(ValueError):
         swiglu_gate(x, x.half())
+
+
+def test_w4_format_round_trips() -> None:
+    values = torch.arange(-8, 8, device="cuda").repeat(3, 16).float()  # every value a weight can take
+    packed = quantize(values * 0.5, group=128)
+    assert packed.shape == (3, 256)
+    assert (dequantize(packed, torch.float64) - values.double() * 0.5).abs().max() <= packed.scale.max() / 2 + 1e-6
+    # weights that are exactly representable come back unchanged
+    exact = values.clamp(-7, 7) * 0.25
+    assert torch.equal(dequantize(quantize(exact, group=128), torch.float32), exact)
+
+
+@pytest.mark.parametrize("path", ["row", "block"])
+@pytest.mark.parametrize("dtype", [torch.float16, torch.bfloat16])
+@pytest.mark.parametrize("group", [32, 128])
+@pytest.mark.parametrize(("rows", "width", "out"), [(1, 128, 1), (1, 2048, 6144), (3, 256, 33), (33, 1024, 65)])
+def test_w4_linear(path: str, dtype: Any, group: int, rows: int, width: int, out: int) -> None:
+    weight = quantize(random(out, width, dtype=torch.float32, seed=0, scale=0.05), group)
+    x = random(rows, width, dtype=dtype, seed=1)
+    exact_weight = dequantize(weight, torch.float64)
+    exact = x.double() @ exact_weight.T
+    # one rounding to the output type, plus fp32 summation error, which grows with the size of the terms
+    terms = x.double().abs() @ exact_weight.abs().T
+    allowed = 0.51 * torch.finfo(dtype).eps * exact.abs() + 64 * torch.finfo(torch.float32).eps * terms
+    worst = ((linear(x, weight, path).double() - exact).abs() / allowed).max().item()
+    assert worst <= 1, f"error is {worst:.2f} times the tolerance"
+
+
+def test_w4_linear_keeps_batch_shape_and_matches_the_reference() -> None:
+    weight = quantize(random(96, 256, dtype=torch.float32, seed=0, scale=0.05))
+    x = random(2, 5, 256, dtype=torch.float32, seed=1)
+    for path in ("row", "block"):
+        out = linear(x, weight, path)
+        assert out.shape == (2, 5, 96)
+        assert torch.allclose(out, reference(x, weight), rtol=1e-3, atol=1e-4)
+
+
+def test_w4_refuses_bad_shapes() -> None:
+    with pytest.raises(ValueError):
+        quantize(torch.zeros(4, 100, device="cuda"))
+    with pytest.raises(ValueError):
+        linear(torch.zeros(1, 64, device="cuda"), quantize(torch.ones(4, 128, device="cuda")))

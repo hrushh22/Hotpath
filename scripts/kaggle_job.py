@@ -48,7 +48,9 @@ for name, version in (("torch216", "2.16.0"), ("torch26", "2.6.0")):
         0.5,
         """
 python = environment("kernels", "torch==2.16.0", "pytest==9.2.0")
-module(python, "hotpath.gputests", "--tests", CODE + "/tests/test_kernels_gpu.py", "--name", "correctness_t4")
+tests = CODE + "/tests/test_kernels_gpu.py"
+module(python, "hotpath.gputests", "--tests", tests, "--name", "correctness_t4", check=False)
+module(python, "hotpath.kernels.tune", "--name", "tuning_t4")
 """,
     ),
     "kernel-speed": Job(
@@ -78,9 +80,9 @@ def environment(name, *packages):
     return folder + "/bin/python"
 
 
-def module(python, name, *args):
+def module(python, name, *args, check=True):
     env = dict(os.environ, PYTHONPATH=CODE + "/src", HOTPATH_COMMIT=COMMIT)
-    subprocess.run([python, "-u", "-m", name, "--out", "/kaggle/working", *args], env=env, check=True)
+    subprocess.run([python, "-u", "-m", name, "--out", "/kaggle/working", *args], env=env, check=check)
 
 {steps}"""
 
