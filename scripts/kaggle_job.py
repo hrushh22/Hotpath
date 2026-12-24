@@ -147,15 +147,18 @@ step("kernel imports", kernels, "-c", "import bitsandbytes, hotpath.kernels.w4, 
 vllm = environment("vllm", *VLLM, numpy="2.4.6")
 step("vllm imports", vllm, "-c", "import vllm, bitsandbytes, hotpath.serving.cli; print(vllm.__version__)")
 flags = [
-    "import subprocess, sys",
     "from pathlib import Path",
+    "from vllm.platforms import current_platform",
+    "type(current_platform).device_type = 'cpu'  # vLLM's parser refuses to start on a machine without a GPU",
+    "from vllm.engine.arg_utils import EngineArgs",
+    "from vllm.entrypoints.common.cli_args import make_arg_parser",
+    "from vllm.utils.argparse_utils import FlexibleArgumentParser",
     "from hotpath.serving.servers import vllm",
-    "done = subprocess.run(['/tmp/env-vllm/bin/vllm', 'serve', '--help=all'], capture_output=True, text=True)",
-    "text = done.stdout + done.stderr",
-    "command = vllm('vllm', Path('m'), port=1, context=8, quantization='q').command",
-    "missing = [a for a in command if a.startswith('--') and a not in text]",
-    "print(len(text), 'characters of help, missing options:', missing, text[-1500:] if missing else '')",
-    "sys.exit(bool(missing))",
+    "command = vllm('vllm', Path('m'), port=1, context=648, quantization='bitsandbytes').command",
+    "args = make_arg_parser(FlexibleArgumentParser()).parse_args(command[3:])",
+    "assert (args.dtype, args.max_model_len, args.quantization) == ('float16', 648, 'bitsandbytes'), args",
+    "assert args.enable_prefix_caching is False and args.generation_config == 'vllm', args",
+    "print('vLLM accepts the command')",
 ]
 step("vllm options", vllm, "-c", chr(10).join(flags))
 sh(*cli, "build", "--work", WORK, "--variants", "native")

@@ -138,7 +138,7 @@ def one_repeat(path: Path, seed: int, *, device: str = "cuda", rounds: int = ROU
         def decode(model: Any, cache: Any) -> list[Any]:
             """Feed known tokens one by one, so that every variant does exactly the same work."""
             out = [model(token.view(1, 1), past_key_values=cache, use_cache=True).logits[0, -1] for token in steps]
-            cache.crop(DECODE_START)
+            cache.crop(-len(steps))  # negative: how many tokens to take off the end
             return out
 
         def start(model: Any) -> Any:
