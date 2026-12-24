@@ -1,4 +1,4 @@
-"""Run a Hotpath step as a private Kaggle T4 job and fetch its result files.
+"""Run a Hotpath step as a private Kaggle job and fetch its result files.
 
     KAGGLE_API_TOKEN=... python scripts/kaggle_job.py probe --wait
     KAGGLE_API_TOKEN=... python scripts/kaggle_job.py kernel-tests --wait
@@ -29,6 +29,7 @@ class Job:
     results: str  # folder under results/ for the JSON files the job writes
     max_hours: float
     steps: str  # Python run inside the job, with `environment` and `module` available
+    gpu: bool = True
 
 
 JOBS = {
@@ -60,6 +61,38 @@ module(python, "hotpath.kernels.tune", "--name", "tuning_t4")
 python = environment("kernels", "torch==2.16.0")
 module(python, "hotpath.kernels.bench", "--name", "speed_t4")
 """,
+    ),
+    # Exploratory: builds every CPU variant and times each once, to see what fits in a session. The final grid is
+    # pre-registered after this run, and its samples are not reused.
+    "tuner-cpu-smoke": Job(
+        "tuner",
+        6.0,
+        """
+def sh(*command):
+    subprocess.run(command, check=True)
+
+
+WORK, BUILDS = "/tmp/tuner", "/tmp/tuner/builds"
+cli = [sys.executable, "-u", "-m", "hotpath.cli"]
+os.environ.update(PYTHONPATH=CODE + "/src", HOTPATH_COMMIT=COMMIT)
+sh(*cli, "detect")
+sh(*cli, "build", "--work", WORK)
+sh("cmake", "--build", BUILDS + "/native", "--target", "llama-quantize", "-j", "4")
+sh(sys.executable, "-m", "hotpath.serving", "fetch", "base", "gguf-q8", "--dir", "/tmp/models")
+sh(sys.executable, "-m", "pip", "install", "-q", "uv")
+sh(sys.executable, "-m", "uv", "venv", "-q", "--python", "3.12", "/tmp/convert")
+requirements = WORK + "/llama.cpp/requirements/requirements-convert_hf_to_gguf.txt"
+sh(sys.executable, "-m", "uv", "pip", "install", "-q", "--python", "/tmp/convert/bin/python", "-r", requirements)
+convert = ["/tmp/convert/bin/python", WORK + "/llama.cpp/convert_hf_to_gguf.py", "/tmp/models/base"]
+sh(*convert, "--outtype", "f16", "--outfile", "/tmp/models/f16.gguf")
+q4 = "/tmp/models/Qwen3-1.7B-Q4_K_M.gguf"
+sh(BUILDS + "/native/bin/llama-quantize", "/tmp/models/f16.gguf", q4, "Q4_K_M")
+models = [q4, "/tmp/models/gguf-q8/Qwen3-1.7B-Q8_0.gguf"]
+sizes = ["--prompt", "128", "--gen", "32", "--batch", "2048", "--ubatch", "128", "512"]
+out = ["--rounds", "1", "--out", "/kaggle/working", "--name", "smoke_kaggle_cpu"]
+sh(*cli, "bench", "--work", WORK, "--model", *models, *sizes, *out)
+""",
+        gpu=False,
     ),
 }
 
@@ -107,7 +140,7 @@ def write_job(folder: Path, name: str, job: Job) -> str:
         "language": "python",
         "kernel_type": "script",
         "is_private": True,
-        "enable_gpu": True,
+        "enable_gpu": job.gpu,
         "enable_internet": True,
         "dataset_sources": [],
         "competition_sources": [],
@@ -115,6 +148,18 @@ def write_job(folder: Path, name: str, job: Job) -> str:
     }
     (folder / "kernel-metadata.json").write_text(json.dumps(metadata, indent=1), encoding="utf-8")
     return commit
+
+
+def push(folder: Path, job: Job) -> None:
+    """The Kaggle CLI exits with 0 even when Kaggle refuses the job, for example when the GPU quota is used up."""
+    command = ["kaggle", "kernels", "push", "-p", str(folder), "--timeout", str(int(job.max_hours * 3600))]
+    if job.gpu:
+        command += ["--accelerator", "NvidiaTeslaT4"]
+    done = subprocess.run(command, capture_output=True, text=True)
+    text = (done.stdout + done.stderr).strip()
+    print(text, flush=True)
+    if done.returncode != 0 or "error" in text.lower():
+        sys.exit("Kaggle did not accept the job")
 
 
 def status(name: str) -> str:
@@ -157,8 +202,7 @@ def main() -> None:
     print(f"{name}: code at {commit[:7]}", flush=True)
     if args.dry_run:
         return
-    push = ["kaggle", "kernels", "push", "-p", str(folder), "--accelerator", "NvidiaTeslaT4"]
-    subprocess.run([*push, "--timeout", str(int(job.max_hours * 3600))], check=True)
+    push(folder, job)
     if args.wait:
         line, output = wait(name, commit, job.max_hours)
         print(line)

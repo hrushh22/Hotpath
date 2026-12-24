@@ -5,7 +5,7 @@ Make LLM inference faster on hardware anyone can get for free, and prove each ga
 - **Kernels:** fused GPU kernels written in Triton, tested against PyTorch and explained with profiler evidence.
 - **Tuner:** a command-line tool that finds the fastest llama.cpp build and settings for a machine, with a confidence interval.
 
-**Status:** early build. There are no speed results yet. The full plan is in [plan.md](plan.md).
+**Status:** early build. The tuner and serving benchmark are written but have not run on real hardware yet, and there are no speed results. The full plan is in [plan.md](plan.md).
 
 ## Quickstart
 
