@@ -55,7 +55,7 @@ def git(*args: str) -> str:
 
 
 def write_job(folder: Path) -> str:
-    if git("status", "--porcelain", "src"):
+    if git("status", "--porcelain", "--untracked-files=no", "src"):  # only committed files are sent
         sys.exit("src/ has uncommitted changes: commit first, so the job's code matches a commit")
     commit = git("rev-parse", "HEAD")
     archive = ["git", "archive", "--format=tar.gz", commit, "src"]
