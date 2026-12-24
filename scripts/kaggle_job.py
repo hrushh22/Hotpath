@@ -60,6 +60,13 @@ q4, q8 = "/tmp/models/Qwen3-1.7B-Q4_K_M.gguf", "/tmp/models/gguf-q8/Qwen3-1.7B-Q
 sh(BUILDS + "/" + QUANTIZER + "/bin/llama-quantize", "/tmp/models/f16.gguf", q4, "Q4_K_M")
 """
 
+# adds llama-server to the build in `folder`
+LLAMA_SERVER = """
+options = ["-DLLAMA_BUILD_SERVER=ON", "-DLLAMA_BUILD_UI=OFF", "-DLLAMA_USE_PREBUILT_UI=OFF"]
+sh("cmake", "-S", WORK + "/llama.cpp", "-B", folder, *options)
+sh("cmake", "--build", folder, "--target", "llama-server", "-j", "4")
+"""
+
 JOBS = {
     # Kaggle's own Python, the newest PyTorch, and PyTorch 2.6, which comes with Triton 3.2: the last series that
     # listed support for the T4's generation
@@ -119,6 +126,59 @@ sh(*cli, "bench", "--work", WORK, "--model", q4, q8, *sizes, *out)
 """,
         gpu=False,
     ),
+    # Everything the GPU jobs do that a CPU can check, so that mistakes don't cost GPU hours. Nothing here is a result.
+    "rehearsal": Job(
+        "rehearsal",
+        3.0,
+        SHELL
+        + """
+failed = []
+
+
+def step(name, *command, **env):
+    print("STEP", name, flush=True)
+    if sh(*command, check=False, **env):
+        failed.append(name)
+
+
+packages = ["torch==2.16.0", "transformers==5.20.2", "bitsandbytes==0.51.0", "pytest==9.2.0"]
+kernels = environment("kernels", *packages)
+step("kernel imports", kernels, "-c", "import bitsandbytes, hotpath.kernels.w4, hotpath.kernels.tune")
+vllm = environment("vllm", "vllm==0.35.0", "vllm-bnb-plugin==0.0.3", "bitsandbytes==0.51.0")
+step("vllm imports", vllm, "-c", "import vllm, bitsandbytes, hotpath.serving.cli; print(vllm.__version__)")
+flags = [
+    "import subprocess, sys",
+    "from pathlib import Path",
+    "from hotpath.serving.servers import vllm",
+    "done = subprocess.run(['/tmp/env-vllm/bin/vllm', 'serve', '--help=all'], capture_output=True, text=True)",
+    "text = done.stdout + done.stderr",
+    "command = vllm('vllm', Path('m'), port=1, context=8, quantization='q').command",
+    "missing = [a for a in command if a.startswith('--') and a not in text]",
+    "print(len(text), 'characters of help, missing options:', missing, text[-1500:] if missing else '')",
+    "sys.exit(bool(missing))",
+]
+step("vllm options", vllm, "-c", chr(10).join(flags))
+sh(*cli, "build", "--work", WORK, "--variants", "native")
+QUANTIZER = "native"
+folder = BUILDS + "/native"
+"""
+        + LLAMA_SERVER
+        + GGUF
+        + """
+tokenizer = "/tmp/models/base"
+step("model", kernels, "-m", "pytest", "-q", "-rs", CODE + "/tests/test_model_run.py", HOTPATH_TOKENIZER=tokenizer)
+small = ["--prompt-tokens", "64", "--output-tokens", "8", "--rounds", "1", "--levels", "1,2", "--requests", "2,2"]
+for name, path in (("fp16", "/tmp/models/f16.gguf"), ("q4", q4)):
+    server = ["llamacpp", "--binary", folder + "/bin/llama-server", "--model", path, "--format", name]
+    step("llama-server " + name, kernels, "-m", "hotpath.serving", "run", *server, *small, "--out", "/tmp/x.json")
+sizes = ["--prompt", "64", "--gen", "8", "--batch", "2048", "--ubatch", "256", "512", "--threads", "2"]
+search = ["--mode", "both", "--full-rounds", "2", "--confirm-rounds", "10", "--baseline", "native", "--out", "/tmp"]
+step("tuner search", *cli, "recommend", "--work", WORK, "--model", q4, *sizes, *search)
+print("REHEARSAL", "failed: " + ", ".join(failed) if failed else "all steps passed", flush=True)
+sys.exit(bool(failed))
+""",
+        gpu=False,
+    ),
     "tuner-gpu": Job(
         "tuner",
         5.0,
@@ -143,10 +203,8 @@ sh(*cli, "recommend", "--work", WORK, "--model", q4, q8, *sizes, *search)
 sh(*cli, "build", "--work", WORK, "--variants", "cuda-this-gpu")
 QUANTIZER = "cuda-this-gpu"
 folder = BUILDS + "/cuda-this-gpu"
-server = ["-DLLAMA_BUILD_SERVER=ON", "-DLLAMA_BUILD_UI=OFF", "-DLLAMA_USE_PREBUILT_UI=OFF"]
-sh("cmake", "-S", WORK + "/llama.cpp", "-B", folder, *server)
-sh("cmake", "--build", folder, "--target", "llama-server", "-j", "4")
 """
+        + LLAMA_SERVER
         + GGUF
         + """
 python = environment("vllm", "vllm==0.35.0", "vllm-bnb-plugin==0.0.3", "bitsandbytes==0.51.0")

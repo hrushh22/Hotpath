@@ -106,16 +106,19 @@ def compare_outputs(expected: Any, actual: Any) -> dict[str, Any]:
     return {"ok": finite and agreement >= 0.99 and result["mean_kl"] < 1e-3, "finite": finite, **result}
 
 
-def one_repeat(path: Path, seed: int) -> dict[str, Any]:
+def one_repeat(path: Path, seed: int, *, device: str = "cuda", rounds: int = ROUNDS) -> dict[str, Any]:
     import torch
     from transformers import AutoModelForCausalLM, AutoTokenizer, DynamicCache
 
-    from hotpath.measure.timing import CudaClock, measure
+    from hotpath.measure.timing import CpuClock, CudaClock, measure
+
+    clock = CudaClock() if device == "cuda" else CpuClock()  # the CPU is only for testing this function
 
     ids = AutoTokenizer.from_pretrained(path, local_files_only=True)(TEXT)["input_ids"]
     ids = (ids * (PROMPT_TOKENS // len(ids) + 1))[:PROMPT_TOKENS]
-    prompt = torch.tensor([ids], device="cuda")
-    original = AutoModelForCausalLM.from_pretrained(path, dtype=torch.float16, local_files_only=True).cuda().eval()
+    prompt = torch.tensor([ids], device=device)
+    original = AutoModelForCausalLM.from_pretrained(path, dtype=torch.float16, local_files_only=True)
+    original = original.to(device).eval()
     with torch.inference_mode():
         models = {
             "original": original,
@@ -157,8 +160,8 @@ def one_repeat(path: Path, seed: int) -> dict[str, Any]:
             return lambda: decode(model, cache)
 
         times = {
-            "read prompt": measure({n: reading(m) for n, m in models.items()}, CudaClock(), rounds=ROUNDS, seed=seed),
-            "generate": measure({n: generating(m) for n, m in models.items()}, CudaClock(), rounds=ROUNDS, seed=seed),
+            "read prompt": measure({n: reading(m) for n, m in models.items()}, clock, rounds=rounds, seed=seed),
+            "generate": measure({n: generating(m) for n, m in models.items()}, clock, rounds=rounds, seed=seed),
         }
     return {"outputs": outputs, "seconds": times}
 
