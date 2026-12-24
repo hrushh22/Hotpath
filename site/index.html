@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hotpath kernel lab</title>
+<meta name="description" content="Interactive look at fused GPU kernels for LLM inference: count the bytes each version moves, pack weights into 4 bits, and explore the measurements.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600&family=Inter:wght@400;600&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="band top">
+  <strong>Hotpath</strong>
+  <nav aria-label="Sections"><a href="#pack">4-bit weights</a><a href="#results">Results</a><a href="#trust">Method</a><a href="https://github.com/hrushh22/Hotpath">GitHub</a></nav>
+</header>
+<main>
+<section class="band hero" aria-labelledby="t">
+  <div class="intro">
+    <h1 id="t">A GPU spends much of its time carrying numbers, not computing</h1>
+    <p>Each step of a model reads its input from GPU memory and writes the result back. Hotpath's kernels do several steps in one trip. Pick one and watch what moves.</p>
+  </div>
+  <div class="controls">
+    <fieldset id="kernels"><legend>Kernel</legend></fieldset>
+    <label for="rows">Tokens at once <output id="rowsOut" for="rows"></output><input id="rows" type="range" min="0" max="11" value="9"></label>
+    <button id="play" type="button">Run both</button>
+  </div>
+  <div id="race" role="img" aria-live="off"></div>
+  <p class="note" id="raceNote"></p>
+</section>
+
+<section class="band black" id="pack" aria-labelledby="p">
+  <h2 id="p">Put a weight in 4 bits and see what it costs</h2>
+  <p>A model's weights usually take 16 bits each. Kernel K2 stores them in 4 and multiplies without unpacking them to memory first. Move the weights: everything below is computed live in your browser with the kernel's own storage format.</p>
+  <div id="weights"></div>
+  <div class="controls"><button id="shuffle" type="button">New weights</button><button id="outlier" type="button">Add one large weight</button></div>
+  <div class="answers" id="answers" aria-live="polite"></div>
+  <p class="note">This toy uses one scale for 8 weights so that you can see them all. The kernel uses one scale for every 128.</p>
+</section>
+
+<section class="band" id="results" aria-labelledby="r">
+  <h2 id="r">What the measurements say</h2>
+  <div id="speed"></div>
+  <div id="model"></div>
+  <div id="pending"></div>
+</section>
+
+<section class="band steel" id="trust" aria-labelledby="m">
+  <h2 id="m">Can the stopwatch be trusted?</h2>
+  <p id="trustText"></p>
+  <div id="same"></div>
+  <details id="sameTable"><summary>Show the numbers as a table</summary><div class="scroll"></div></details>
+  <h3>Does each number format work on this GPU?</h3>
+  <p>Triton doesn't officially support the T4, the GPU that Kaggle offers for free. So every version was tested on it against PyTorch.</p>
+  <div class="scroll" id="formats"></div>
+  <ul class="rules">
+    <li>What counts as faster was <a href="https://github.com/hrushh22/Hotpath/blob/main/evals/preregistration.md">written down</a> before the first speed test: more than 2%, in three separate runs.</li>
+    <li>Versions take turns in random order, so a GPU that warms up can't favour one of them.</li>
+    <li>Kernels are checked against a more precise calculation, and a speedup inside the model only counts if the output is unchanged.</li>
+  </ul>
+</section>
+</main>
+<footer class="band black"><p>Built by Hrushik Mehta on free hardware. <a href="https://github.com/hrushh22/Hotpath">Code and raw results</a> · <a href="https://hrushh22.github.io/Hrushik-Portfolio/">Portfolio</a></p></footer>
+<div id="tip" role="status" hidden></div>
+<script src="app.js"></script>
+</body>
+</html>
