@@ -1,0 +1,37 @@
+[project]
+name = "hotpath"
+version = "0.1.0"
+description = "Fused Triton kernels and a llama.cpp build tuner, measured on free hardware"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.12,<3.13"
+dependencies = ["numpy==2.*"]
+
+[dependency-groups]
+dev = ["ruff==0.16.*", "mypy==2.*", "pytest==9.*"]
+kaggle = ["kaggle==2.2.5", "six"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/hotpath"]
+
+[tool.ruff]
+line-length = 120
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+
+[tool.mypy]
+strict = true
+files = ["src", "tests", "scripts"]
+
+[[tool.mypy.overrides]]
+module = ["torch.*", "triton.*"]
+ignore_missing_imports = true
+follow_imports = "skip"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
