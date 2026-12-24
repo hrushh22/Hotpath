@@ -17,4 +17,4 @@ check: lint types test
 
 # feasibility check on a free Kaggle T4 (needs KAGGLE_API_TOKEN)
 probe:
-	uv run --group kaggle python scripts/kaggle_job.py --wait
+	uv run --group kaggle python scripts/kaggle_job.py probe --wait

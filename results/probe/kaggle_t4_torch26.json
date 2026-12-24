@@ -1,0 +1,433 @@
+{
+ "manifest": {
+  "time_utc": "2026-12-24T06:55:54+00:00",
+  "commit": "024b4a39a76f77959d8fae25f667f00e22ac5c4d",
+  "arguments": [
+   "--out",
+   "/kaggle/working",
+   "--name",
+   "kaggle_t4_torch26"
+  ],
+  "seed": null,
+  "system": "Linux 6.18.67+",
+  "python": "3.12.3",
+  "packages": {
+   "numpy": "2.5.5",
+   "torch": "2.6.0",
+   "triton": "3.2.0",
+   "transformers": null,
+   "vllm": null
+  },
+  "cpu": {
+   "machine": "x86_64",
+   "logical_cores": 4,
+   "model": "Intel(R) Xeon(R) CPU @ 2.00GHz",
+   "flags": [
+    "3dnowprefetch",
+    "abm",
+    "adx",
+    "aes",
+    "apic",
+    "arat",
+    "arch_capabilities",
+    "avx",
+    "avx2",
+    "avx512bw",
+    "avx512cd",
+    "avx512dq",
+    "avx512f",
+    "avx512vl",
+    "bmi1",
+    "bmi2",
+    "clflush",
+    "clflushopt",
+    "clwb",
+    "cmov",
+    "constant_tsc",
+    "cpuid",
+    "cx16",
+    "cx8",
+    "de",
+    "erms",
+    "f16c",
+    "fma",
+    "fpu",
+    "fsgsbase",
+    "fxsr",
+    "hle",
+    "ht",
+    "hypervisor",
+    "ibpb",
+    "ibrs",
+    "invpcid",
+    "lahf_lm",
+    "lm",
+    "mca",
+    "mce",
+    "md_clear",
+    "mmx",
+    "movbe",
+    "mpx",
+    "msr",
+    "mtrr",
+    "nonstop_tsc",
+    "nopl",
+    "nx",
+    "pae",
+    "pat",
+    "pcid",
+    "pclmulqdq",
+    "pdpe1gb",
+    "pge",
+    "pni",
+    "popcnt",
+    "pse",
+    "pse36",
+    "pti",
+    "rdrand",
+    "rdseed",
+    "rdtscp",
+    "rep_good",
+    "rtm",
+    "sep",
+    "smap",
+    "smep",
+    "ss",
+    "ssbd",
+    "sse",
+    "sse2",
+    "sse4_1",
+    "sse4_2",
+    "ssse3",
+    "stibp",
+    "syscall",
+    "tsc",
+    "tsc_adjust",
+    "tsc_known_freq",
+    "vme",
+    "x2apic",
+    "xgetbv1",
+    "xsave",
+    "xsavec",
+    "xsaveopt",
+    "xsaves",
+    "xtopology"
+   ]
+  },
+  "gpus": [
+   {
+    "name": "Tesla T4",
+    "driver_version": "580.178.04",
+    "memory.total": "15360 MiB",
+    "clocks.max.sm": "1590 MHz",
+    "clocks.max.mem": "5001 MHz",
+    "power.limit": "70.00 W"
+   },
+   {
+    "name": "Tesla T4",
+    "driver_version": "580.178.04",
+    "memory.total": "15360 MiB",
+    "clocks.max.sm": "1590 MHz",
+    "clocks.max.mem": "5001 MHz",
+    "power.limit": "70.00 W"
+   }
+  ]
+ },
+ "checks": {
+  "torch": {
+   "ok": true,
+   "cuda": "12.4",
+   "built_for": [
+    "sm_50",
+    "sm_60",
+    "sm_70",
+    "sm_75",
+    "sm_80",
+    "sm_86",
+    "sm_90"
+   ],
+   "capability": [
+    7,
+    5
+   ],
+   "native_bf16": false
+  },
+  "compile": {
+   "ok": true,
+   "max_error": 0.0078125
+  },
+  "triton": {
+   "ok": true,
+   "dtypes": {
+    "float32": {
+     "ok": true,
+     "max_error": 0.0
+    },
+    "float16": {
+     "ok": true,
+     "max_error": 0.0
+    },
+    "bfloat16": {
+     "ok": false,
+     "error": "RuntimeError: Internal Triton PTX codegen error\n`ptxas` stderr:\nptxas /tmp/tmp7yez0g3t.ptx, line 94; error   : Feature '.bf16' requires .target sm_80 or higher\nptxas /tmp/tmp7yez0g3t.ptx, line 94; error   : Feature 'cvt with .f32.bf16' requires .target sm_80 or higher\nptxas /tmp/tmp7yez0g3t.ptx, line 98; error   : Feature '.bf16' requires .target sm_80 or higher\nptxas /tmp/tmp7yez0g3t.ptx, line 98; error   : Feature 'cvt with .f32.bf16' requires .target sm_80 or higher\nptxas /tmp/tmp7yez0g3t.ptx"
+    }
+   }
+  },
+  "bandwidth": {
+   "ok": true,
+   "gb_per_s_median": 244.259875529002,
+   "seconds": [
+    0.0033128229999874748,
+    0.003304823000007673,
+    0.0032978505000187397,
+    0.0032903750000059517,
+    0.0033058265000249776,
+    0.0033083335000014813,
+    0.0033057860000553774,
+    0.0033019489999901452,
+    0.0032955929999616274,
+    0.0032869229999619165,
+    0.0032895260000032067,
+    0.0032925524999996014,
+    0.0032956135000290487,
+    0.0032945414999971945,
+    0.003285547000018596,
+    0.0032966974999908416,
+    0.0033070609999867884,
+    0.0033072704999881353,
+    0.0032971515000213003,
+    0.003290439000011247
+   ]
+  },
+  "same_code": {
+   "ok": true,
+   "false_alarms": 1,
+   "trials": 40,
+   "ratios": [
+    [
+     1.000530422634031,
+     0.999184004917964,
+     1.002618342253253
+    ],
+    [
+     0.9996518992524132,
+     0.9992160168872778,
+     1.0005169122474111
+    ],
+    [
+     0.9999979861506468,
+     0.9991415222677172,
+     1.0006263371522672
+    ],
+    [
+     1.0003906582485307,
+     0.9975179530982008,
+     1.0028527683872939
+    ],
+    [
+     0.9999158245785218,
+     0.9980508645315034,
+     1.0006821727001662
+    ],
+    [
+     1.0006908384729145,
+     0.9995031057751232,
+     1.0010917430644704
+    ],
+    [
+     1.0005624826713946,
+     0.9990514819699347,
+     1.001825359950464
+    ],
+    [
+     0.9998329996758448,
+     0.9990306071238527,
+     1.0009920889040635
+    ],
+    [
+     0.9995726182798111,
+     0.9989281699333746,
+     1.0005494132890032
+    ],
+    [
+     0.9999154449058869,
+     0.9991425145679874,
+     1.0004493532536722
+    ],
+    [
+     0.9996024247427865,
+     0.9984477535588062,
+     1.0008277479873446
+    ],
+    [
+     0.9999995683464611,
+     0.9994052741085657,
+     1.0007436725335443
+    ],
+    [
+     0.99934817671739,
+     0.9987928566545166,
+     0.9999579526920808
+    ],
+    [
+     0.9990620667635517,
+     0.9978802945944188,
+     1.000319715435598
+    ],
+    [
+     0.9995542365054225,
+     0.9981035403641482,
+     1.0007825524014813
+    ],
+    [
+     1.000278186916539,
+     0.9994394369729289,
+     1.0011332398775072
+    ],
+    [
+     1.0000379923152511,
+     0.9988929461185906,
+     1.0007705879567275
+    ],
+    [
+     0.9999252249601764,
+     0.9991049829399304,
+     1.0008136288284968
+    ],
+    [
+     1.000560688577799,
+     0.9996496016930336,
+     1.001518411518323
+    ],
+    [
+     0.999600570589993,
+     0.9984785936323934,
+     1.0000836902955426
+    ],
+    [
+     1.0001158208329648,
+     0.9992619310324453,
+     1.0005997981371815
+    ],
+    [
+     1.0003147206058265,
+     0.9995887842374953,
+     1.0009116218978529
+    ],
+    [
+     0.9992291918942099,
+     0.9986121655638187,
+     1.0000362216013265
+    ],
+    [
+     1.0006726155718124,
+     0.9987421129957216,
+     1.0010789157385844
+    ],
+    [
+     0.9999640349051577,
+     0.9991000300387218,
+     1.0008207125512258
+    ],
+    [
+     1.000055426131,
+     0.998921245145854,
+     1.0004218956906366
+    ],
+    [
+     1.0003157088119787,
+     0.9996362540057907,
+     1.0011121942400054
+    ],
+    [
+     1.0001700640395312,
+     0.9989547486730288,
+     1.0012946888562224
+    ],
+    [
+     1.0003961245918342,
+     0.9992115995060026,
+     1.001079063265139
+    ],
+    [
+     0.9999239822549174,
+     0.9994532625233966,
+     1.001109397934436
+    ],
+    [
+     0.9998665405342217,
+     0.9983149699715517,
+     1.000595412050319
+    ],
+    [
+     0.9996433084442156,
+     0.9985876817612375,
+     1.0003773337632522
+    ],
+    [
+     1.0001111100427964,
+     0.9994267872956702,
+     1.0008057252680918
+    ],
+    [
+     1.000504822393543,
+     0.9993385173264102,
+     1.0020352373071644
+    ],
+    [
+     0.9998551454076655,
+     0.9991800734125363,
+     1.000675016552906
+    ],
+    [
+     0.9999051920123155,
+     0.9985485258566987,
+     1.0003507969607424
+    ],
+    [
+     0.999831381382402,
+     0.9986505897834455,
+     1.0012232116681206
+    ],
+    [
+     1.000319087712333,
+     0.9991757747173563,
+     1.0011505840462211
+    ],
+    [
+     1.0001335664859252,
+     0.9993111303962107,
+     1.0008141260805263
+    ],
+    [
+     0.9996518589937916,
+     0.9991002927329046,
+     1.000336781323025
+    ]
+   ]
+  },
+  "profiler": {
+   "ok": true,
+   "kernels": [
+    "Memcpy DtoH (Device -> Pinned)",
+    "Memset (Device)",
+    "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<float, at::native::func_wrapper_t<float, at::native::sum_functor<float, float, float>::operator()(at::TensorIterator&)::{lambda(float, float)#1}>, unsigned int, float, 4> >(at::native::ReduceOp<float, at::native::func_wrapper_t<float, at::native::sum_functor<float, float, float>::operator()(at::TensorIterator&)::{lambda(float, float)#1}>, unsigned int, float, 4>)",
+    "void at::native::vectorized_elementwise_kernel<4, at::native::AUnaryFunctor<float, float, float, at::native::binary_internal::MulFunctor<float> >, std::array<char*, 2ul> >(int, at::native::AUnaryFunctor<float, float, float, at::native::binary_internal::MulFunctor<float> >, std::array<char*, 2ul>)",
+    "void at::native::vectorized_elementwise_kernel<4, at::native::CUDAFunctorOnSelf_add<float>, std::array<char*, 2ul> >(int, at::native::CUDAFunctorOnSelf_add<float>, std::array<char*, 2ul>)"
+   ]
+  },
+  "tools": {
+   "ok": true,
+   "versions": {
+    "nvcc": "Build cuda_13.0.r13.0/compiler.36424714_0",
+    "cmake": "CMake suite maintained and supported by Kitware (kitware.com/cmake).",
+    "ninja": "1.13.2.git.kitware.jobserver-pipe-1",
+    "g++": "warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.",
+    "clang": null,
+    "nsys": "NVIDIA Nsight Systems version 2025.3.1.0",
+    "ncu": "Version 2025.3.1.0 (build 36398880) (public-release)"
+   },
+   "counters_admin_only": "1"
+  }
+ }
+}

@@ -10,10 +10,12 @@
 - **Choice:** rounds. Neighbouring calls share the same machine state, so treating them as independent gives intervals that are too narrow.
 - **Would change it:** evidence that rounds are themselves strongly correlated. Then we resample blocks of rounds.
 
-## 3. Which GPU the kernels target first (open)
+## 3. Kernels run on the T4 with the newest Triton
 - **Problem:** Triton's README lists NVIDIA support as compute capability 8.0 and up. The T4 is 7.5, so the free Kaggle GPU isn't officially supported.
 - **Options:** keep the T4 if the kernels compile and pass there, move the main kernel results to the Colab L4 (8.9), or use an older Triton version on the T4.
-- **How it gets decided:** `hotpath.probe` runs a kernel against PyTorch on a T4 with three setups: Kaggle's own, the newest PyTorch and Triton, and PyTorch 2.6 with Triton 3.2.
+- **Evidence:** on a Kaggle T4, a test kernel matched PyTorch exactly in fp32, fp16 and bf16 with Triton 3.9.0 and 3.6.0. Triton 3.2.0 failed to compile bf16. Results are in `results/probe/`.
+- **Choice:** the T4 with PyTorch 2.16.0 and Triton 3.9.0. The L4 stays the second GPU.
+- **Would change it:** a kernel that Triton miscompiles on the T4. Every kernel is tested there against a float64 calculation, because upstream doesn't test this GPU.
 
 ## 4. What counts as a generic llama.cpp build
 - **Problem:** with `GGML_NATIVE=OFF`, llama.cpp still turns on everything up to AVX2 on x86. A build with every CPU feature off is much weaker than what people really use.
