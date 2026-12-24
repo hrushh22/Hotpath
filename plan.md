@@ -132,7 +132,7 @@ hotpath/
 │   ├── tuner/       detect, build, bench, recommend
 │   └── serving/     load generator and server launchers
 ├── tests/           CPU-only tests run in CI, GPU tests are marked
-├── jobs/            Kaggle and Colab run scripts
+├── jobs/            Kaggle run scripts
 ├── evals/           pre-registration and CI gates
 ├── results/         small result files and manifests only
 └── site/            GitHub Pages site
