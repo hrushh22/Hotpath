@@ -51,6 +51,14 @@ python = environment("kernels", "torch==2.16.0", "pytest==9.2.0")
 module(python, "hotpath.gputests", "--tests", CODE + "/tests/test_kernels_gpu.py", "--name", "correctness_t4")
 """,
     ),
+    "kernel-speed": Job(
+        "kernels",
+        1.0,
+        """
+python = environment("kernels", "torch==2.16.0")
+module(python, "hotpath.kernels.bench", "--name", "speed_t4")
+""",
+    ),
 }
 
 TEMPLATE = """import base64, io, json, os, subprocess, sys, tarfile
