@@ -7,6 +7,9 @@ license = "MIT"
 requires-python = ">=3.12,<3.13"
 dependencies = ["numpy==2.*"]
 
+[project.scripts]
+hotpath = "hotpath.cli:main"
+
 [dependency-groups]
 dev = ["ruff==0.16.*", "mypy==2.*", "pytest==9.*"]
 kaggle = ["kaggle==2.2.5", "six"]
