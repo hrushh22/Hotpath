@@ -44,3 +44,4 @@ h4{margin:20px 0 6px;font-size:16px}#results fieldset{margin-block:12px}#results
 @media(max-width:720px){.result{grid-template-columns:minmax(0,1fr) auto}.result{gap:2px 12px;margin-bottom:12px}.result .bar{grid-row:2;grid-column:1/-1}.intro,.lane,.wait{grid-template-columns:minmax(0,1fr)}.lane .total{display:flex;gap:12px;align-items:baseline;flex-wrap:wrap}#weights{grid-template-columns:repeat(4,minmax(0,1fr))}.w input{height:90px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 .steel svg text{stroke:var(--steel)}
+.next { margin-top: 1.5rem; }

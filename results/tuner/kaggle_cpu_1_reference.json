@@ -1,0 +1,1743 @@
+{
+ "manifest": {
+  "time_utc": "2026-12-24T13:54:12+00:00",
+  "commit": "9706eb7424c5b8b5dba4b78954402107d65d6783",
+  "arguments": [
+   "bench",
+   "--work",
+   "/tmp/tuner",
+   "--model",
+   "/tmp/models/Qwen3-1.7B-Q4_K_M.gguf",
+   "/tmp/models/gguf-q8/Qwen3-1.7B-Q8_0.gguf",
+   "--batch",
+   "2048",
+   "--out",
+   "/kaggle/working",
+   "--prompt",
+   "64",
+   "--gen",
+   "16",
+   "--ubatch",
+   "512",
+   "--threads",
+   "2",
+   "--flash-attn",
+   "auto",
+   "--rounds",
+   "10",
+   "--variants",
+   "portable",
+   "sse42",
+   "avx",
+   "avx2",
+   "--name",
+   "kaggle_cpu_1_reference"
+  ],
+  "seed": 0,
+  "system": "Linux 6.18.67+",
+  "python": "3.13.18",
+  "packages": {
+   "numpy": "2.1.3",
+   "torch": "2.11.0+cpu",
+   "triton": null,
+   "transformers": "5.20.2",
+   "vllm": null,
+   "bitsandbytes": null
+  },
+  "cpu": {
+   "machine": "x86_64",
+   "logical_cores": 4,
+   "model": "AMD EPYC 7B12",
+   "flags": [
+    "3dnowprefetch",
+    "abm",
+    "adx",
+    "aes",
+    "apic",
+    "arat",
+    "avx",
+    "avx2",
+    "bmi1",
+    "bmi2",
+    "clflush",
+    "clflushopt",
+    "clwb",
+    "clzero",
+    "cmov",
+    "cmp_legacy",
+    "constant_tsc",
+    "cpuid",
+    "cr8_legacy",
+    "cx16",
+    "cx8",
+    "de",
+    "extd_apicid",
+    "f16c",
+    "fma",
+    "fpu",
+    "fsgsbase",
+    "fxsr",
+    "fxsr_opt",
+    "ht",
+    "hypervisor",
+    "ibpb",
+    "ibrs",
+    "lahf_lm",
+    "lm",
+    "mca",
+    "mce",
+    "misalignsse",
+    "mmx",
+    "mmxext",
+    "movbe",
+    "msr",
+    "mtrr",
+    "nonstop_tsc",
+    "nopl",
+    "nx",
+    "osvw",
+    "pae",
+    "pat",
+    "pclmulqdq",
+    "pdpe1gb",
+    "pge",
+    "pni",
+    "popcnt",
+    "pse",
+    "pse36",
+    "rdpid",
+    "rdrand",
+    "rdseed",
+    "rdtscp",
+    "rep_good",
+    "sep",
+    "sha_ni",
+    "smap",
+    "smep",
+    "ssbd",
+    "sse",
+    "sse2",
+    "sse4_1",
+    "sse4_2",
+    "sse4a",
+    "ssse3",
+    "stibp",
+    "syscall",
+    "topoext",
+    "tsc",
+    "tsc_adjust",
+    "tsc_known_freq",
+    "umip",
+    "vme",
+    "vmmcall",
+    "x2apic",
+    "xgetbv1",
+    "xsave",
+    "xsavec",
+    "xsaveerptr",
+    "xsaveopt",
+    "xtopology"
+   ]
+  },
+  "gpus": []
+ },
+ "machine": {
+  "system": "Linux",
+  "arch": "x86_64",
+  "cpu_model": "AMD EPYC 7B12",
+  "cpu_flags": [
+   "3dnowprefetch",
+   "abm",
+   "adx",
+   "aes",
+   "apic",
+   "arat",
+   "avx",
+   "avx2",
+   "bmi1",
+   "bmi2",
+   "clflush",
+   "clflushopt",
+   "clwb",
+   "clzero",
+   "cmov",
+   "cmp_legacy",
+   "constant_tsc",
+   "cpuid",
+   "cr8_legacy",
+   "cx16",
+   "cx8",
+   "de",
+   "extd_apicid",
+   "f16c",
+   "fma",
+   "fpu",
+   "fsgsbase",
+   "fxsr",
+   "fxsr_opt",
+   "ht",
+   "hypervisor",
+   "ibpb",
+   "ibrs",
+   "lahf_lm",
+   "lm",
+   "mca",
+   "mce",
+   "misalignsse",
+   "mmx",
+   "mmxext",
+   "movbe",
+   "msr",
+   "mtrr",
+   "nonstop_tsc",
+   "nopl",
+   "nx",
+   "osvw",
+   "pae",
+   "pat",
+   "pclmulqdq",
+   "pdpe1gb",
+   "pge",
+   "pni",
+   "popcnt",
+   "pse",
+   "pse36",
+   "rdpid",
+   "rdrand",
+   "rdseed",
+   "rdtscp",
+   "rep_good",
+   "sep",
+   "sha_ni",
+   "smap",
+   "smep",
+   "ssbd",
+   "sse",
+   "sse2",
+   "sse4_1",
+   "sse4_2",
+   "sse4a",
+   "ssse3",
+   "stibp",
+   "syscall",
+   "topoext",
+   "tsc",
+   "tsc_adjust",
+   "tsc_known_freq",
+   "umip",
+   "vme",
+   "vmmcall",
+   "x2apic",
+   "xgetbv1",
+   "xsave",
+   "xsavec",
+   "xsaveerptr",
+   "xsaveopt",
+   "xtopology"
+  ],
+  "physical_cores": 2,
+  "logical_cores": 4,
+  "usable_cores": 4,
+  "memory_bytes": 33658028032,
+  "gpus": [],
+  "nvcc": null
+ },
+ "builds": {
+  "variants": {
+   "portable": {
+    "status": "built",
+    "options": {
+     "CMAKE_BUILD_TYPE": "Release",
+     "LLAMA_BUILD_IS_DEV": "OFF",
+     "BUILD_SHARED_LIBS": "OFF",
+     "LLAMA_BUILD_TESTS": "OFF",
+     "LLAMA_BUILD_EXAMPLES": "OFF",
+     "LLAMA_BUILD_SERVER": "OFF",
+     "LLAMA_BUILD_APP": "OFF",
+     "GGML_CCACHE": "OFF",
+     "GGML_METAL": "OFF",
+     "GGML_BLAS": "OFF",
+     "GGML_CUDA": "OFF",
+     "GGML_NATIVE": "OFF",
+     "GGML_SSE42": "OFF",
+     "GGML_AVX": "OFF",
+     "GGML_AVX2": "OFF",
+     "GGML_BMI2": "OFF",
+     "GGML_FMA": "OFF",
+     "GGML_F16C": "OFF",
+     "GGML_AVX_VNNI": "OFF",
+     "GGML_AVX512": "OFF",
+     "GGML_AVX512_VBMI": "OFF",
+     "GGML_AVX512_VNNI": "OFF",
+     "GGML_AVX512_BF16": "OFF",
+     "GGML_AMX_TILE": "OFF",
+     "GGML_AMX_INT8": "OFF",
+     "GGML_AMX_BF16": "OFF"
+    },
+    "jobs": 4,
+    "build_seconds": 227.7,
+    "compilers": {
+     "C": "GNU 13.3.0",
+     "CXX": "GNU 13.3.0"
+    },
+    "binary": "builds/portable/bin/llama-bench",
+    "commit": "7b923e60af99239b876f33c192b736623ab573cf"
+   },
+   "sse42": {
+    "status": "built",
+    "options": {
+     "CMAKE_BUILD_TYPE": "Release",
+     "LLAMA_BUILD_IS_DEV": "OFF",
+     "BUILD_SHARED_LIBS": "OFF",
+     "LLAMA_BUILD_TESTS": "OFF",
+     "LLAMA_BUILD_EXAMPLES": "OFF",
+     "LLAMA_BUILD_SERVER": "OFF",
+     "LLAMA_BUILD_APP": "OFF",
+     "GGML_CCACHE": "OFF",
+     "GGML_METAL": "OFF",
+     "GGML_BLAS": "OFF",
+     "GGML_CUDA": "OFF",
+     "GGML_NATIVE": "OFF",
+     "GGML_SSE42": "ON",
+     "GGML_AVX": "OFF",
+     "GGML_AVX2": "OFF",
+     "GGML_BMI2": "OFF",
+     "GGML_FMA": "OFF",
+     "GGML_F16C": "OFF",
+     "GGML_AVX_VNNI": "OFF",
+     "GGML_AVX512": "OFF",
+     "GGML_AVX512_VBMI": "OFF",
+     "GGML_AVX512_VNNI": "OFF",
+     "GGML_AVX512_BF16": "OFF",
+     "GGML_AMX_TILE": "OFF",
+     "GGML_AMX_INT8": "OFF",
+     "GGML_AMX_BF16": "OFF"
+    },
+    "jobs": 4,
+    "build_seconds": 225.0,
+    "compilers": {
+     "C": "GNU 13.3.0",
+     "CXX": "GNU 13.3.0"
+    },
+    "binary": "builds/sse42/bin/llama-bench",
+    "commit": "7b923e60af99239b876f33c192b736623ab573cf"
+   },
+   "avx": {
+    "status": "built",
+    "options": {
+     "CMAKE_BUILD_TYPE": "Release",
+     "LLAMA_BUILD_IS_DEV": "OFF",
+     "BUILD_SHARED_LIBS": "OFF",
+     "LLAMA_BUILD_TESTS": "OFF",
+     "LLAMA_BUILD_EXAMPLES": "OFF",
+     "LLAMA_BUILD_SERVER": "OFF",
+     "LLAMA_BUILD_APP": "OFF",
+     "GGML_CCACHE": "OFF",
+     "GGML_METAL": "OFF",
+     "GGML_BLAS": "OFF",
+     "GGML_CUDA": "OFF",
+     "GGML_NATIVE": "OFF",
+     "GGML_SSE42": "ON",
+     "GGML_AVX": "ON",
+     "GGML_AVX2": "OFF",
+     "GGML_BMI2": "OFF",
+     "GGML_FMA": "OFF",
+     "GGML_F16C": "OFF",
+     "GGML_AVX_VNNI": "OFF",
+     "GGML_AVX512": "OFF",
+     "GGML_AVX512_VBMI": "OFF",
+     "GGML_AVX512_VNNI": "OFF",
+     "GGML_AVX512_BF16": "OFF",
+     "GGML_AMX_TILE": "OFF",
+     "GGML_AMX_INT8": "OFF",
+     "GGML_AMX_BF16": "OFF"
+    },
+    "jobs": 4,
+    "build_seconds": 227.9,
+    "compilers": {
+     "C": "GNU 13.3.0",
+     "CXX": "GNU 13.3.0"
+    },
+    "binary": "builds/avx/bin/llama-bench",
+    "commit": "7b923e60af99239b876f33c192b736623ab573cf"
+   },
+   "avx2": {
+    "status": "built",
+    "options": {
+     "CMAKE_BUILD_TYPE": "Release",
+     "LLAMA_BUILD_IS_DEV": "OFF",
+     "BUILD_SHARED_LIBS": "OFF",
+     "LLAMA_BUILD_TESTS": "OFF",
+     "LLAMA_BUILD_EXAMPLES": "OFF",
+     "LLAMA_BUILD_SERVER": "OFF",
+     "LLAMA_BUILD_APP": "OFF",
+     "GGML_CCACHE": "OFF",
+     "GGML_METAL": "OFF",
+     "GGML_BLAS": "OFF",
+     "GGML_CUDA": "OFF",
+     "GGML_NATIVE": "OFF",
+     "GGML_SSE42": "ON",
+     "GGML_AVX": "ON",
+     "GGML_AVX2": "ON",
+     "GGML_BMI2": "ON",
+     "GGML_FMA": "ON",
+     "GGML_F16C": "ON",
+     "GGML_AVX_VNNI": "OFF",
+     "GGML_AVX512": "OFF",
+     "GGML_AVX512_VBMI": "OFF",
+     "GGML_AVX512_VNNI": "OFF",
+     "GGML_AVX512_BF16": "OFF",
+     "GGML_AMX_TILE": "OFF",
+     "GGML_AMX_INT8": "OFF",
+     "GGML_AMX_BF16": "OFF"
+    },
+    "jobs": 4,
+    "build_seconds": 225.9,
+    "compilers": {
+     "C": "GNU 13.3.0",
+     "CXX": "GNU 13.3.0"
+    },
+    "binary": "builds/avx2/bin/llama-bench",
+    "commit": "7b923e60af99239b876f33c192b736623ab573cf"
+   },
+   "avx512": {
+    "status": "skipped",
+    "reason": "CPU lacks avx512f, avx512cd, avx512vl, avx512dq, avx512bw"
+   },
+   "avx512vnni": {
+    "status": "skipped",
+    "reason": "CPU lacks avx512f, avx512cd, avx512vl, avx512dq, avx512bw, avx512_vnni"
+   },
+   "amx": {
+    "status": "skipped",
+    "reason": "CPU lacks avx512f, avx512cd, avx512vl, avx512dq, avx512bw, avx512_vnni, amx_tile, amx_int8, amx_bf16"
+   },
+   "native": {
+    "status": "built",
+    "options": {
+     "CMAKE_BUILD_TYPE": "Release",
+     "LLAMA_BUILD_IS_DEV": "OFF",
+     "BUILD_SHARED_LIBS": "OFF",
+     "LLAMA_BUILD_TESTS": "OFF",
+     "LLAMA_BUILD_EXAMPLES": "OFF",
+     "LLAMA_BUILD_SERVER": "OFF",
+     "LLAMA_BUILD_APP": "OFF",
+     "GGML_CCACHE": "OFF",
+     "GGML_METAL": "OFF",
+     "GGML_BLAS": "OFF",
+     "GGML_CUDA": "OFF",
+     "GGML_NATIVE": "ON"
+    },
+    "jobs": 4,
+    "build_seconds": 228.5,
+    "compilers": {
+     "C": "GNU 13.3.0",
+     "CXX": "GNU 13.3.0"
+    },
+    "binary": "builds/native/bin/llama-bench",
+    "commit": "7b923e60af99239b876f33c192b736623ab573cf"
+   }
+  },
+  "tag": "v1.2.0",
+  "commit": "7b923e60af99239b876f33c192b736623ab573cf",
+  "cmake": "cmake version 3.31.10"
+ },
+ "models": {
+  "Qwen3-1.7B-Q4_K_M.gguf": {
+   "bytes": 1282444928,
+   "sha256": "62a0f74b3bf0774da452a90a54043fdea35d129ab736f303ab457904573441c3"
+  },
+  "Qwen3-1.7B-Q8_0.gguf": {
+   "bytes": 1834426016,
+   "sha256": "061b54daade076b5d3362dac252678d17da8c68f07560be70818cace6590cb1a"
+  }
+ },
+ "test": {
+  "prompt_tokens": 64,
+  "generated_tokens": 16,
+  "reps": 1
+ },
+ "samples": [
+  {
+   "phase": "bench",
+   "round": 0,
+   "config": {
+    "variant": "avx",
+    "model": "Qwen3-1.7B-Q4_K_M.gguf",
+    "batch": 2048,
+    "ubatch": 512,
+    "threads": 2,
+    "flash_attn": "auto",
+    "gpu_layers": 0
+   },
+   "prompt_s": 1.707033891,
+   "gen_s": 0.98106401,
+   "wall_s": 4.843507751000288
+  },
+  {
+   "phase": "bench",
+   "round": 0,
+   "config": {
+    "variant": "portable",
+    "model": "Qwen3-1.7B-Q8_0.gguf",
+    "batch": 2048,
+    "ubatch": 512,
+    "threads": 2,
+    "flash_attn": "auto",
+    "gpu_layers": 0
+   },
+   "prompt_s": 7.870697731,
+   "gen_s": 2.54861314,
+   "wall_s": 18.94733769300001
+  },
+  {
+   "phase": "bench",
+   "round": 0,
+   "config": {
+    "variant": "avx2",
+    "model": "Qwen3-1.7B-Q4_K_M.gguf",
+    "batch": 2048,
+    "ubatch": 512,
+    "threads": 2,
+    "flash_attn": "auto",
+    "gpu_layers": 0
+   },
+   "prompt_s": 1.02926984,
+   "gen_s": 0.76723636,
+   "wall_s": 5.016451760999189
+  },
+  {
+   "phase": "bench",
+   "round": 0,
+   "config": {
+    "variant": "avx",
+    "model": "Qwen3-1.7B-Q8_0.gguf",
+    "batch": 2048,
+    "ubatch": 512,
+    "threads": 2,
+    "flash_attn": "auto",
+    "gpu_layers": 0
+   },
+   "prompt_s": 2.51365872,
+   "gen_s": 1.27811861,
+   "wall_s": 6.8038035909994505
+  },
+  {
+   "phase": "bench",
+   "round": 0,
+   "config": {
+    "variant": "sse42",
+    "model": "Qwen3-1.7B-Q8_0.gguf",
+    "batch": 2048,
+    "ubatch": 512,
+    "threads": 2,
+    "flash_attn": "auto",
+    "gpu_layers": 0
+   },
+   "prompt_s": 7.636700141,
+   "gen_s": 2.53932236,
+   "wall_s": 18.428055862999827
+  },
+  {
+   "phase": "bench",
+   "round": 0,
+   "config": {
+    "variant": "portable",
+    "model": "Qwen3-1.7B-Q4_K_M.gguf",
+    "batch": 2048,
+    "ubatch": 512,
+    "threads": 2,
+    "flash_attn": "auto",
+    "gpu_layers": 0
+   },
+   "prompt_s": 30.352626104,
+   "gen_s": 9.605864681,
+   "wall_s": 71.19632807000016
+  },
+  {
+   "phase": "bench",
+   "round": 0,
+   "config": {
+    "variant": "sse42",
+    "model": "Qwen3-1.7B-Q4_K_M.gguf",
+    "batch": 2048,
+    "ubatch": 512,
+    "threads": 2,
+    "flash_attn": "auto",
+    "gpu_layers": 0
+   },
+   "prompt_s": 7.43477064,
+   "gen_s": 2.49240341,
+   "wall_s": 17.80140775200016
+  },
+  {
+   "phase": "bench",
+   "round": 0,
+   "config": {
+    "variant": "avx2",
+    "model": "Qwen3-1.7B-Q8_0.gguf",
+    "batch": 2048,
+    "ubatch": 512,
+    "threads": 2,
+    "flash_attn": "auto",
+    "gpu_layers": 0
+   },
+   "prompt_s": 1.291923901,
+   "gen_s": 1.19710574,
+   "wall_s": 4.2812183710011595
+  },
+  {
+   "phase": "bench",
+   "round": 1,
+   "config": {
+    "variant": "avx",
+    "model": "Qwen3-1.7B-Q8_0.gguf",
+    "batch": 2048,
+    "ubatch": 512,
+    "threads": 2,
+    "flash_attn": "auto",
+    "gpu_layers": 0
+   },
+   "prompt_s": 2.51958872,
+   "gen_s": 1.307485091,
+   "wall_s": 6.862629100998674
+  },
+  {
+   "phase": "bench",
+   "round": 1,
+   "config": {
+    "variant": "avx",
+    "model": "Qwen3-1.7B-Q4_K_M.gguf",
+    "batch": 2048,
+    "ubatch": 512,
+    "threads": 2,
+    "flash_attn": "auto",
+    "gpu_layers": 0
+   },
+   "prompt_s": 1.68235177,
+   "gen_s": 0.96693216,
+   "wall_s": 4.717371859998821
+  },
+  {
+   "phase": "bench",
+   "round": 1,
+   "config": {
+    "variant": "avx2",
+    "model": "Qwen3-1.7B-Q8_0.gguf",
+    "batch": 2048,
+    "ubatch": 512,
+    "threads": 2,
+    "flash_attn": "auto",
+    "gpu_layers": 0
+   },
+   "prompt_s": 1.299613909,
+   "gen_s": 1.202727411,
+   "wall_s": 4.307035351001105
+  },
+  {
+   "phase": "bench",
+   "round": 1,
+   "config": {
+    "variant": "portable",
+    "model": "Qwen3-1.7B-Q8_0.gguf",
+    "batch": 2048,
+    "ubatch": 512,
+    "threads": 2,
+    "flash_attn": "auto",
+    "gpu_layers": 0
+   },
+   "prompt_s": 7.848363251,
+   "gen_s": 2.57592678,
+   "wall_s": 18.882847331999074
+  },
+  {
+   "phase": "bench",
+   "round": 1,
+   "config": {
+    "variant": "sse42",
+    "model": "Qwen3-1.7B-Q8_0.gguf",
+    "batch": 2048,
+    "ubatch": 512,
+    "threads": 2,
+    "flash_attn": "auto",
+    "gpu_layers": 0
+   },
+   "prompt_s": 7.664266281,
+   "gen_s": 2.56423231,
+   "wall_s": 18.49309004299903
+  },
+  {
+   "phase": "bench",
+   "round": 1,
+   "config": {
+    "variant": "sse42",
+    "model": "Qwen3-1.7B-Q4_K_M.gguf",
+    "batch": 2048,
+    "ubatch": 512,
+    "threads": 2,
+    "flash_attn": "auto",
+    "gpu_layers": 0
+   },
+   "prompt_s": 7.427110131,
+   "gen_s": 2.49819419,
+   "wall_s": 17.852713841999503
+  },
+  {
+   "phase": "bench",
+   "round": 1,
+   "config": {
+    "variant": "portable",
+    "model": "Qwen3-1.7B-Q4_K_M.gguf",
+    "batch": 2048,
+    "ubatch": 512,
+    "threads": 2,
+    "flash_attn": "auto",
+    "gpu_layers": 0
+   },
+   "prompt_s": 30.357925124,
+   "gen_s": 9.544519651,
+   "wall_s": 71.19046482900012
+  },
+  {
+   "phase": "bench",
+   "round": 1,
+   "config": {
+    "variant": "avx2",
+    "model": "Qwen3-1.7B-Q4_K_M.gguf",
+    "batch": 2048,
+    "ubatch": 512,
+    "threads": 2,
+    "flash_attn": "auto",
+    "gpu_layers": 0
+   },
+   "prompt_s": 1.02422001,
+   "gen_s": 0.7758861,
+   "wall_s": 4.0987993809994805
+  },
+  {
+   "phase": "bench",
+   "round": 2,
+   "config": {
+    "variant": "avx2",
+    "model": "Qwen3-1.7B-Q4_K_M.gguf",
+    "batch": 2048,
+    "ubatch": 512,
+    "threads": 2,
+    "flash_attn": "auto",
+    "gpu_layers": 0
+   },
+   "prompt_s": 1.02685207,
+   "gen_s": 0.793728161,
+   "wall_s": 4.090755000999707
+  },
+  {
+   "phase": "bench",
+   "round": 2,
+   "config": {
+    "variant": "avx",
+    "model": "Qwen3-1.7B-Q4_K_M.gguf",
+    "batch": 2048,
+    "ubatch": 512,
+    "threads": 2,
+    "flash_attn": "auto",
+    "gpu_layers": 0
+   },
+   "prompt_s": 1.67676057,
+   "gen_s": 0.98385567,
+   "wall_s": 4.733882300999539
+  },
+  {
+   "phase": "bench",
+   "round": 2,
+   "config": {
+    "variant": "sse42",
+    "model": "Qwen3-1.7B-Q4_K_M.gguf",
+    "batch": 2048,
+    "ubatch": 512,
+    "threads": 2,
+    "flash_attn": "auto",
+    "gpu_layers": 0
+   },
+   "prompt_s": 7.394232211,
+   "gen_s": 2.51270371,
+   "wall_s": 17.78753073199914
+  },
+  {
+   "phase": "bench",
+   "round": 2,
+   "config": {
+    "variant": "avx2",
+    "model": "Qwen3-1.7B-Q8_0.gguf",
+    "batch": 2048,
+    "ubatch": 512,
+    "threads": 2,
+    "flash_attn": "auto",
+    "gpu_layers": 0
+   },
+   "prompt_s": 1.298910091,
+   "gen_s": 1.21239035,
+   "wall_s": 4.313604860999476
+  },
+  {
+   "phase": "bench",
+   "round": 2,
+   "config": {
+    "variant": "avx",
+    "model": "Qwen3-1.7B-Q8_0.gguf",
+    "batch": 2048,
+    "ubatch": 512,
+    "threads": 2,
+    "flash_attn": "auto",
+    "gpu_layers": 0
+   },
+   "prompt_s": 2.549698711,
+   "gen_s": 1.33178945,
+   "wall_s": 6.873214000999724
+  },
+  {
+   "phase": "bench",
+   "round": 2,
+   "config": {
+    "variant": "portable",
+    "model": "Qwen3-1.7B-Q4_K_M.gguf",
+    "batch": 2048,
+    "ubatch": 512,
+    "threads": 2,
+    "flash_attn": "auto",
+    "gpu_layers": 0
+   },
+   "prompt_s": 30.300212344,
+   "gen_s": 9.570756411,
+   "wall_s": 71.11306380899987
+  },
+  {
+   "phase": "bench",
+   "round": 2,
+   "config": {
+    "variant": "sse42",
+    "model": "Qwen3-1.7B-Q8_0.gguf",
+    "batch": 2048,
+    "ubatch": 512,
+    "threads": 2,
+    "flash_attn": "auto",
+    "gpu_layers": 0
+   },
+   "prompt_s": 7.626279351,
+   "gen_s": 2.58513424,
+   "wall_s": 18.440914123000766
+  },
+  {
+   "phase": "bench",
+   "round": 2,
+   "config": {
+    "variant": "portable",
+    "model": "Qwen3-1.7B-Q8_0.gguf",
+    "batch": 2048,
+    "ubatch": 512,
+    "threads": 2,
+    "flash_attn": "auto",
+    "gpu_layers": 0
+   },
+   "prompt_s": 7.91558476,
+   "gen_s": 2.55922919,
+   "wall_s": 18.91383270299957
+  },
+  {
+   "phase": "bench",
+   "round": 3,
+   "config": {
+    "variant": "sse42",
+    "model": "Qwen3-1.7B-Q8_0.gguf",
+    "batch": 2048,
+    "ubatch": 512,
+    "threads": 2,
+    "flash_attn": "auto",
+    "gpu_layers": 0
+   },
+   "prompt_s": 7.684266601,
+   "gen_s": 2.52718951,
+   "wall_s": 18.464388382000834
+  },
+  {
+   "phase": "bench",
+   "round": 3,
+   "config": {
+    "variant": "portable",
+    "model": "Qwen3-1.7B-Q8_0.gguf",
+    "batch": 2048,
+    "ubatch": 512,
+    "threads": 2,
+    "flash_attn": "auto",
+    "gpu_layers": 0
+   },
+   "prompt_s": 7.910884181,
+   "gen_s": 2.550562311,
+   "wall_s": 18.939514943000177
+  },
+  {
+   "phase": "bench",
+   "round": 3,
+   "config": {
+    "variant": "avx2",
+    "model": "Qwen3-1.7B-Q4_K_M.gguf",
+    "batch": 2048,
+    "ubatch": 512,
+    "threads": 2,
+    "flash_attn": "auto",
+    "gpu_layers": 0
+   },
+   "prompt_s": 1.059609871,
+   "gen_s": 0.80269439,
+   "wall_s": 4.229423450000468
+  },
+  {
+   "phase": "bench",
+   "round": 3,
+   "config": {
+    "variant": "portable",
+    "model": "Qwen3-1.7B-Q4_K_M.gguf",
+    "batch": 2048,
+    "ubatch": 512,
+    "threads": 2,
+    "flash_attn": "auto",
+    "gpu_layers": 0
+   },
+   "prompt_s": 30.309762644,
+   "gen_s": 9.573975162,
+   "wall_s": 71.17394150899963
+  },
+  {
+   "phase": "bench",
+   "round": 3,
+   "config": {
+    "variant": "avx2",
+    "model": "Qwen3-1.7B-Q8_0.gguf",
+    "batch": 2048,
+    "ubatch": 512,
+    "threads": 2,
+    "flash_attn": "auto",
+    "gpu_layers": 0
+   },
+   "prompt_s": 1.29346556,
+   "gen_s": 1.22701181,
+   "wall_s": 4.330088020000403
+  },
+  {
+   "phase": "bench",
+   "round": 3,
+   "config": {
+    "variant": "avx",
+    "model": "Qwen3-1.7B-Q4_K_M.gguf",
+    "batch": 2048,
+    "ubatch": 512,
+    "threads": 2,
+    "flash_attn": "auto",
+    "gpu_layers": 0
+   },
+   "prompt_s": 1.71568416,
+   "gen_s": 0.96818861,
+   "wall_s": 4.742303780998554
+  },
+  {
+   "phase": "bench",
+   "round": 3,
+   "config": {
+    "variant": "sse42",
+    "model": "Qwen3-1.7B-Q4_K_M.gguf",
+    "batch": 2048,
+    "ubatch": 512,
+    "threads": 2,
+    "flash_attn": "auto",
+    "gpu_layers": 0
+   },
+   "prompt_s": 7.393872961,
+   "gen_s": 2.52043429,
+   "wall_s": 17.82213456200043
+  },
+  {
+   "phase": "bench",
+   "round": 3,
+   "config": {
+    "variant": "avx",
+    "model": "Qwen3-1.7B-Q8_0.gguf",
+    "batch": 2048,
+    "ubatch": 512,
+    "threads": 2,
+    "flash_attn": "auto",
+    "gpu_layers": 0
+   },
+   "prompt_s": 2.52222327,
+   "gen_s": 1.36887241,
+   "wall_s": 6.9397702509995725
+  },
+  {
+   "phase": "bench",
+   "round": 4,
+   "config": {
+    "variant": "avx",
+    "model": "Qwen3-1.7B-Q4_K_M.gguf",
+    "batch": 2048,
+    "ubatch": 512,
+    "threads": 2,
+    "flash_attn": "auto",
+    "gpu_layers": 0
+   },
+   "prompt_s": 1.736054889,
+   "gen_s": 0.98529394,
+   "wall_s": 4.8005327509999915
+  },
+  {
+   "phase": "bench",
+   "round": 4,
+   "config": {
+    "variant": "sse42",
+    "model": "Qwen3-1.7B-Q4_K_M.gguf",
+    "batch": 2048,
+    "ubatch": 512,
+    "threads": 2,
+    "flash_attn": "auto",
+    "gpu_layers": 0
+   },
+   "prompt_s": 7.428522471,
+   "gen_s": 2.50344575,
+   "wall_s": 17.806547331998445
+  },
+  {
+   "phase": "bench",
+   "round": 4,
+   "config": {
+    "variant": "avx2",
+    "model": "Qwen3-1.7B-Q4_K_M.gguf",
+    "batch": 2048,
+    "ubatch": 512,
+    "threads": 2,
+    "flash_attn": "auto",
+    "gpu_layers": 0
+   },
+   "prompt_s": 1.03512269,
+   "gen_s": 0.77243167,
+   "wall_s": 4.127222520999567
+  },
+  {
+   "phase": "bench",
+   "round": 4,
+   "config": {
+    "variant": "avx",
+    "model": "Qwen3-1.7B-Q8_0.gguf",
+    "batch": 2048,
+    "ubatch": 512,
+    "threads": 2,
+    "flash_attn": "auto",
+    "gpu_layers": 0
+   },
+   "prompt_s": 2.51252279,
+   "gen_s": 1.331335431,
+   "wall_s": 6.855691181001021
+  },
+  {
+   "phase": "bench",
+   "round": 4,
+   "config": {
+    "variant": "portable",
+    "model": "Qwen3-1.7B-Q4_K_M.gguf",
+    "batch": 2048,
+    "ubatch": 512,
+    "threads": 2,
+    "flash_attn": "auto",
+    "gpu_layers": 0
+   },
+   "prompt_s": 30.331335155,
+   "gen_s": 9.606551411,
+   "wall_s": 71.22881207899991
+  },
+  {
+   "phase": "bench",
+   "round": 4,
+   "config": {
+    "variant": "sse42",
+    "model": "Qwen3-1.7B-Q8_0.gguf",
+    "batch": 2048,
+    "ubatch": 512,
+    "threads": 2,
+    "flash_attn": "auto",
+    "gpu_layers": 0
+   },
+   "prompt_s": 7.652309331,
+   "gen_s": 2.56775648,
+   "wall_s": 18.544839092000984
+  },
+  {
+   "phase": "bench",
+   "round": 4,
+   "config": {
+    "variant": "portable",
+    "model": "Qwen3-1.7B-Q8_0.gguf",
+    "batch": 2048,
+    "ubatch": 512,
+    "threads": 2,
+    "flash_attn": "auto",
+    "gpu_layers": 0
+   },
+   "prompt_s": 7.896690901,
+   "gen_s": 2.55077775,
+   "wall_s": 18.85232378299952
+  },
+  {
+   "phase": "bench",
+   "round": 4,
+   "config": {
+    "variant": "avx2",
+    "model": "Qwen3-1.7B-Q8_0.gguf",
+    "batch": 2048,
+    "ubatch": 512,
+    "threads": 2,
+    "flash_attn": "auto",
+    "gpu_layers": 0
+   },
+   "prompt_s": 1.29281874,
+   "gen_s": 1.2340082,
+   "wall_s": 4.3289720000011584
+  },
+  {
+   "phase": "bench",
+   "round": 5,
+   "config": {
+    "variant": "portable",
+    "model": "Qwen3-1.7B-Q8_0.gguf",
+    "batch": 2048,
+    "ubatch": 512,
+    "threads": 2,
+    "flash_attn": "auto",
+    "gpu_layers": 0
+   },
+   "prompt_s": 7.848035631,
+   "gen_s": 2.56453984,
+   "wall_s": 18.900271253000028
+  },
+  {
+   "phase": "bench",
+   "round": 5,
+   "config": {
+    "variant": "avx2",
+    "model": "Qwen3-1.7B-Q8_0.gguf",
+    "batch": 2048,
+    "ubatch": 512,
+    "threads": 2,
+    "flash_attn": "auto",
+    "gpu_layers": 0
+   },
+   "prompt_s": 1.30130153,
+   "gen_s": 1.19407256,
+   "wall_s": 4.259495100001004
+  },
+  {
+   "phase": "bench",
+   "round": 5,
+   "config": {
+    "variant": "avx",
+    "model": "Qwen3-1.7B-Q8_0.gguf",
+    "batch": 2048,
+    "ubatch": 512,
+    "threads": 2,
+    "flash_attn": "auto",
+    "gpu_layers": 0
+   },
+   "prompt_s": 2.53670138,
+   "gen_s": 1.34028644,
+   "wall_s": 6.872127391001413
+  },
+  {
+   "phase": "bench",
+   "round": 5,
+   "config": {
+    "variant": "sse42",
+    "model": "Qwen3-1.7B-Q8_0.gguf",
+    "batch": 2048,
+    "ubatch": 512,
+    "threads": 2,
+    "flash_attn": "auto",
+    "gpu_layers": 0
+   },
+   "prompt_s": 7.636295691,
+   "gen_s": 2.56109161,
+   "wall_s": 18.410949792998508
+  },
+  {
+   "phase": "bench",
+   "round": 5,
+   "config": {
+    "variant": "portable",
+    "model": "Qwen3-1.7B-Q4_K_M.gguf",
+    "batch": 2048,
+    "ubatch": 512,
+    "threads": 2,
+    "flash_attn": "auto",
+    "gpu_layers": 0
+   },
+   "prompt_s": 30.30898267,
+   "gen_s": 9.58614163,
+   "wall_s": 71.20846660200004
+  },
+  {
+   "phase": "bench",
+   "round": 5,
+   "config": {
+    "variant": "sse42",
+    "model": "Qwen3-1.7B-Q4_K_M.gguf",
+    "batch": 2048,
+    "ubatch": 512,
+    "threads": 2,
+    "flash_attn": "auto",
+    "gpu_layers": 0
+   },
+   "prompt_s": 7.402657741,
+   "gen_s": 2.528433158,
+   "wall_s": 17.84433146400079
+  },
+  {
+   "phase": "bench",
+   "round": 5,
+   "config": {
+    "variant": "avx",
+    "model": "Qwen3-1.7B-Q4_K_M.gguf",
+    "batch": 2048,
+    "ubatch": 512,
+    "threads": 2,
+    "flash_attn": "auto",
+    "gpu_layers": 0
+   },
+   "prompt_s": 1.686117836,
+   "gen_s": 0.993712467,
+   "wall_s": 4.759687699999631
+  },
+  {
+   "phase": "bench",
+   "round": 5,
+   "config": {
+    "variant": "avx2",
+    "model": "Qwen3-1.7B-Q4_K_M.gguf",
+    "batch": 2048,
+    "ubatch": 512,
+    "threads": 2,
+    "flash_attn": "auto",
+    "gpu_layers": 0
+   },
+   "prompt_s": 1.039086508,
+   "gen_s": 0.785573361,
+   "wall_s": 4.122723751999729
+  },
+  {
+   "phase": "bench",
+   "round": 6,
+   "config": {
+    "variant": "sse42",
+    "model": "Qwen3-1.7B-Q4_K_M.gguf",
+    "batch": 2048,
+    "ubatch": 512,
+    "threads": 2,
+    "flash_attn": "auto",
+    "gpu_layers": 0
+   },
+   "prompt_s": 7.40748842,
+   "gen_s": 2.510966608,
+   "wall_s": 17.799761042000682
+  },
+  {
+   "phase": "bench",
+   "round": 6,
+   "config": {
+    "variant": "portable",
+    "model": "Qwen3-1.7B-Q4_K_M.gguf",
+    "batch": 2048,
+    "ubatch": 512,
+    "threads": 2,
+    "flash_attn": "auto",
+    "gpu_layers": 0
+   },
+   "prompt_s": 30.343483752,
+   "gen_s": 9.5876897,
+   "wall_s": 71.19595143799961
+  },
+  {
+   "phase": "bench",
+   "round": 6,
+   "config": {
+    "variant": "portable",
+    "model": "Qwen3-1.7B-Q8_0.gguf",
+    "batch": 2048,
+    "ubatch": 512,
+    "threads": 2,
+    "flash_attn": "auto",
+    "gpu_layers": 0
+   },
+   "prompt_s": 7.871968144,
+   "gen_s": 2.561340529,
+   "wall_s": 19.03755759500018
+  },
+  {
+   "phase": "bench",
+   "round": 6,
+   "config": {
+    "variant": "avx",
+    "model": "Qwen3-1.7B-Q4_K_M.gguf",
+    "batch": 2048,
+    "ubatch": 512,
+    "threads": 2,
+    "flash_attn": "auto",
+    "gpu_layers": 0
+   },
+   "prompt_s": 1.739095517,
+   "gen_s": 1.047209738,
+   "wall_s": 4.868095851999897
+  },
+  {
+   "phase": "bench",
+   "round": 6,
+   "config": {
+    "variant": "avx2",
+    "model": "Qwen3-1.7B-Q4_K_M.gguf",
+    "batch": 2048,
+    "ubatch": 512,
+    "threads": 2,
+    "flash_attn": "auto",
+    "gpu_layers": 0
+   },
+   "prompt_s": 1.034986588,
+   "gen_s": 0.825944052,
+   "wall_s": 4.166961803000959
+  },
+  {
+   "phase": "bench",
+   "round": 6,
+   "config": {
+    "variant": "sse42",
+    "model": "Qwen3-1.7B-Q8_0.gguf",
+    "batch": 2048,
+    "ubatch": 512,
+    "threads": 2,
+    "flash_attn": "auto",
+    "gpu_layers": 0
+   },
+   "prompt_s": 7.661377707,
+   "gen_s": 2.545799989,
+   "wall_s": 18.487133100999927
+  },
+  {
+   "phase": "bench",
+   "round": 6,
+   "config": {
+    "variant": "avx",
+    "model": "Qwen3-1.7B-Q8_0.gguf",
+    "batch": 2048,
+    "ubatch": 512,
+    "threads": 2,
+    "flash_attn": "auto",
+    "gpu_layers": 0
+   },
+   "prompt_s": 2.546891519,
+   "gen_s": 1.354702017,
+   "wall_s": 6.918640457000947
+  },
+  {
+   "phase": "bench",
+   "round": 6,
+   "config": {
+    "variant": "avx2",
+    "model": "Qwen3-1.7B-Q8_0.gguf",
+    "batch": 2048,
+    "ubatch": 512,
+    "threads": 2,
+    "flash_attn": "auto",
+    "gpu_layers": 0
+   },
+   "prompt_s": 1.294509885,
+   "gen_s": 1.276214495,
+   "wall_s": 4.360350098000708
+  },
+  {
+   "phase": "bench",
+   "round": 7,
+   "config": {
+    "variant": "sse42",
+    "model": "Qwen3-1.7B-Q8_0.gguf",
+    "batch": 2048,
+    "ubatch": 512,
+    "threads": 2,
+    "flash_attn": "auto",
+    "gpu_layers": 0
+   },
+   "prompt_s": 7.711285929,
+   "gen_s": 2.557969919,
+   "wall_s": 18.520598261999112
+  },
+  {
+   "phase": "bench",
+   "round": 7,
+   "config": {
+    "variant": "avx2",
+    "model": "Qwen3-1.7B-Q8_0.gguf",
+    "batch": 2048,
+    "ubatch": 512,
+    "threads": 2,
+    "flash_attn": "auto",
+    "gpu_layers": 0
+   },
+   "prompt_s": 1.302875985,
+   "gen_s": 1.208104733,
+   "wall_s": 4.322655047000808
+  },
+  {
+   "phase": "bench",
+   "round": 7,
+   "config": {
+    "variant": "avx",
+    "model": "Qwen3-1.7B-Q8_0.gguf",
+    "batch": 2048,
+    "ubatch": 512,
+    "threads": 2,
+    "flash_attn": "auto",
+    "gpu_layers": 0
+   },
+   "prompt_s": 2.523097079,
+   "gen_s": 1.347726766,
+   "wall_s": 6.934896368000409
+  },
+  {
+   "phase": "bench",
+   "round": 7,
+   "config": {
+    "variant": "avx2",
+    "model": "Qwen3-1.7B-Q4_K_M.gguf",
+    "batch": 2048,
+    "ubatch": 512,
+    "threads": 2,
+    "flash_attn": "auto",
+    "gpu_layers": 0
+   },
+   "prompt_s": 1.027359328,
+   "gen_s": 0.836351963,
+   "wall_s": 4.140359302000434
+  },
+  {
+   "phase": "bench",
+   "round": 7,
+   "config": {
+    "variant": "sse42",
+    "model": "Qwen3-1.7B-Q4_K_M.gguf",
+    "batch": 2048,
+    "ubatch": 512,
+    "threads": 2,
+    "flash_attn": "auto",
+    "gpu_layers": 0
+   },
+   "prompt_s": 7.430013851,
+   "gen_s": 2.483583947,
+   "wall_s": 17.782289060998664
+  },
+  {
+   "phase": "bench",
+   "round": 7,
+   "config": {
+    "variant": "avx",
+    "model": "Qwen3-1.7B-Q4_K_M.gguf",
+    "batch": 2048,
+    "ubatch": 512,
+    "threads": 2,
+    "flash_attn": "auto",
+    "gpu_layers": 0
+   },
+   "prompt_s": 1.700282636,
+   "gen_s": 0.994069557,
+   "wall_s": 4.79181754000092
+  },
+  {
+   "phase": "bench",
+   "round": 7,
+   "config": {
+    "variant": "portable",
+    "model": "Qwen3-1.7B-Q8_0.gguf",
+    "batch": 2048,
+    "ubatch": 512,
+    "threads": 2,
+    "flash_attn": "auto",
+    "gpu_layers": 0
+   },
+   "prompt_s": 7.837097582,
+   "gen_s": 2.572959489,
+   "wall_s": 18.89878704199873
+  },
+  {
+   "phase": "bench",
+   "round": 7,
+   "config": {
+    "variant": "portable",
+    "model": "Qwen3-1.7B-Q4_K_M.gguf",
+    "batch": 2048,
+    "ubatch": 512,
+    "threads": 2,
+    "flash_attn": "auto",
+    "gpu_layers": 0
+   },
+   "prompt_s": 30.31109503,
+   "gen_s": 9.571336729,
+   "wall_s": 71.12216531599915
+  },
+  {
+   "phase": "bench",
+   "round": 8,
+   "config": {
+    "variant": "avx2",
+    "model": "Qwen3-1.7B-Q8_0.gguf",
+    "batch": 2048,
+    "ubatch": 512,
+    "threads": 2,
+    "flash_attn": "auto",
+    "gpu_layers": 0
+   },
+   "prompt_s": 1.303640825,
+   "gen_s": 1.206307713,
+   "wall_s": 4.3160216769992985
+  },
+  {
+   "phase": "bench",
+   "round": 8,
+   "config": {
+    "variant": "avx",
+    "model": "Qwen3-1.7B-Q8_0.gguf",
+    "batch": 2048,
+    "ubatch": 512,
+    "threads": 2,
+    "flash_attn": "auto",
+    "gpu_layers": 0
+   },
+   "prompt_s": 2.510112788,
+   "gen_s": 1.342693016,
+   "wall_s": 6.873995015999753
+  },
+  {
+   "phase": "bench",
+   "round": 8,
+   "config": {
+    "variant": "portable",
+    "model": "Qwen3-1.7B-Q8_0.gguf",
+    "batch": 2048,
+    "ubatch": 512,
+    "threads": 2,
+    "flash_attn": "auto",
+    "gpu_layers": 0
+   },
+   "prompt_s": 7.866535723,
+   "gen_s": 2.552801949,
+   "wall_s": 18.83504287100004
+  },
+  {
+   "phase": "bench",
+   "round": 8,
+   "config": {
+    "variant": "avx",
+    "model": "Qwen3-1.7B-Q4_K_M.gguf",
+    "batch": 2048,
+    "ubatch": 512,
+    "threads": 2,
+    "flash_attn": "auto",
+    "gpu_layers": 0
+   },
+   "prompt_s": 1.694715886,
+   "gen_s": 0.979200236,
+   "wall_s": 4.760988748999807
+  },
+  {
+   "phase": "bench",
+   "round": 8,
+   "config": {
+    "variant": "avx2",
+    "model": "Qwen3-1.7B-Q4_K_M.gguf",
+    "batch": 2048,
+    "ubatch": 512,
+    "threads": 2,
+    "flash_attn": "auto",
+    "gpu_layers": 0
+   },
+   "prompt_s": 1.024165008,
+   "gen_s": 0.777923121,
+   "wall_s": 4.1207088220016885
+  },
+  {
+   "phase": "bench",
+   "round": 8,
+   "config": {
+    "variant": "sse42",
+    "model": "Qwen3-1.7B-Q4_K_M.gguf",
+    "batch": 2048,
+    "ubatch": 512,
+    "threads": 2,
+    "flash_attn": "auto",
+    "gpu_layers": 0
+   },
+   "prompt_s": 7.419235721,
+   "gen_s": 2.511921259,
+   "wall_s": 17.845708954000656
+  },
+  {
+   "phase": "bench",
+   "round": 8,
+   "config": {
+    "variant": "portable",
+    "model": "Qwen3-1.7B-Q4_K_M.gguf",
+    "batch": 2048,
+    "ubatch": 512,
+    "threads": 2,
+    "flash_attn": "auto",
+    "gpu_layers": 0
+   },
+   "prompt_s": 30.30716313,
+   "gen_s": 9.57396786,
+   "wall_s": 71.11909754500084
+  },
+  {
+   "phase": "bench",
+   "round": 8,
+   "config": {
+    "variant": "sse42",
+    "model": "Qwen3-1.7B-Q8_0.gguf",
+    "batch": 2048,
+    "ubatch": 512,
+    "threads": 2,
+    "flash_attn": "auto",
+    "gpu_layers": 0
+   },
+   "prompt_s": 7.638825837,
+   "gen_s": 2.5466127,
+   "wall_s": 18.525186561999362
+  },
+  {
+   "phase": "bench",
+   "round": 9,
+   "config": {
+    "variant": "avx",
+    "model": "Qwen3-1.7B-Q4_K_M.gguf",
+    "batch": 2048,
+    "ubatch": 512,
+    "threads": 2,
+    "flash_attn": "auto",
+    "gpu_layers": 0
+   },
+   "prompt_s": 1.699863936,
+   "gen_s": 0.988382307,
+   "wall_s": 4.8549341809994075
+  },
+  {
+   "phase": "bench",
+   "round": 9,
+   "config": {
+    "variant": "avx",
+    "model": "Qwen3-1.7B-Q8_0.gguf",
+    "batch": 2048,
+    "ubatch": 512,
+    "threads": 2,
+    "flash_attn": "auto",
+    "gpu_layers": 0
+   },
+   "prompt_s": 2.517493609,
+   "gen_s": 1.367219918,
+   "wall_s": 6.895895916999507
+  },
+  {
+   "phase": "bench",
+   "round": 9,
+   "config": {
+    "variant": "portable",
+    "model": "Qwen3-1.7B-Q4_K_M.gguf",
+    "batch": 2048,
+    "ubatch": 512,
+    "threads": 2,
+    "flash_attn": "auto",
+    "gpu_layers": 0
+   },
+   "prompt_s": 30.29179081,
+   "gen_s": 9.635671141,
+   "wall_s": 71.34642874199926
+  },
+  {
+   "phase": "bench",
+   "round": 9,
+   "config": {
+    "variant": "sse42",
+    "model": "Qwen3-1.7B-Q8_0.gguf",
+    "batch": 2048,
+    "ubatch": 512,
+    "threads": 2,
+    "flash_attn": "auto",
+    "gpu_layers": 0
+   },
+   "prompt_s": 7.659846448,
+   "gen_s": 2.57367359,
+   "wall_s": 18.58898233400032
+  },
+  {
+   "phase": "bench",
+   "round": 9,
+   "config": {
+    "variant": "avx2",
+    "model": "Qwen3-1.7B-Q4_K_M.gguf",
+    "batch": 2048,
+    "ubatch": 512,
+    "threads": 2,
+    "flash_attn": "auto",
+    "gpu_layers": 0
+   },
+   "prompt_s": 1.026936128,
+   "gen_s": 0.810281272,
+   "wall_s": 4.113583011998344
+  },
+  {
+   "phase": "bench",
+   "round": 9,
+   "config": {
+    "variant": "sse42",
+    "model": "Qwen3-1.7B-Q4_K_M.gguf",
+    "batch": 2048,
+    "ubatch": 512,
+    "threads": 2,
+    "flash_attn": "auto",
+    "gpu_layers": 0
+   },
+   "prompt_s": 7.448724172,
+   "gen_s": 2.494058427,
+   "wall_s": 17.845933163000154
+  },
+  {
+   "phase": "bench",
+   "round": 9,
+   "config": {
+    "variant": "avx2",
+    "model": "Qwen3-1.7B-Q8_0.gguf",
+    "batch": 2048,
+    "ubatch": 512,
+    "threads": 2,
+    "flash_attn": "auto",
+    "gpu_layers": 0
+   },
+   "prompt_s": 1.298436985,
+   "gen_s": 1.234574604,
+   "wall_s": 4.3259200070006045
+  },
+  {
+   "phase": "bench",
+   "round": 9,
+   "config": {
+    "variant": "portable",
+    "model": "Qwen3-1.7B-Q8_0.gguf",
+    "batch": 2048,
+    "ubatch": 512,
+    "threads": 2,
+    "flash_attn": "auto",
+    "gpu_layers": 0
+   },
+   "prompt_s": 7.881099794,
+   "gen_s": 2.57033795,
+   "wall_s": 18.89000932199997
+  }
+ ],
+ "failures": []
+}

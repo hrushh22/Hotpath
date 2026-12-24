@@ -17,7 +17,16 @@ It also compares two ways to serve the same model, llama.cpp server and vLLM.
 
 <!-- results: written by `python -m hotpath.publish readme` -->
 
-Not measured yet: kernel speed, speed inside Qwen3-1.7B, tuned against generic builds, serving comparison.
+| Comparison | Result | Speedup in each run [widest 95% interval] |
+|---|---|---|
+| Best llama.cpp setup against the default, Qwen3-1.7B-Q4_K_M.gguf on AMD EPYC 7B12, session 1 (same build, so the settings alone) | **faster** | 1.18x [1.17, 1.18] |
+| Quick search against full search, Qwen3-1.7B-Q4_K_M.gguf on AMD EPYC 7B12, session 1 | **near-best** | full search's pick is 1.00x [0.99, 1.01] |
+| Best llama.cpp setup against the default, Qwen3-1.7B-Q8_0.gguf on AMD EPYC 7B12, session 1 (same build, so the settings alone) | **faster** | 1.17x [1.17, 1.18] |
+| Quick search against full search, Qwen3-1.7B-Q8_0.gguf on AMD EPYC 7B12, session 1 | **near-best** | full search's pick is 0.99x [0.99, 1.00] |
+
+Above 1x means faster. A result only counts as a difference beyond 2%, in every run.
+
+Not measured yet: kernel speed, speed inside Qwen3-1.7B, serving comparison.
 
 <!-- end of results -->
 

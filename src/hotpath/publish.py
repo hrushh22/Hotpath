@@ -265,7 +265,10 @@ def readme_block(data: Mapping[str, Any]) -> str:
             for found in machine["models"]:
                 ratio, name = found["against_baseline"], f"{found['model']} on {machine['name']}"
                 spread = _spread([ratio]) if ratio else "; ".join(found["problems"])
-                lines.append((f"Tuned llama.cpp against the portable default, {name}", found["verdict"], spread))
+                question = f"Best llama.cpp setup against the default, {name}"
+                if found["winner"] and found["winner"]["variant"] == found["baseline"]["variant"]:
+                    question += " (same build, so the settings alone)"
+                lines.append((question, found["verdict"], spread))
                 gap = (found["search_comparison"] or {}).get("gap")
                 if gap:
                     near = "near-best" if gap["high"] < 1.05 else "not shown to be near-best"
@@ -273,7 +276,7 @@ def readme_block(data: Mapping[str, Any]) -> str:
                     interval = f"[{gap['low']:.2f}, {gap['high']:.2f}]"
                     lines.append((f"Quick search against full search, {name}", near, f"{text} {interval}"))
     else:
-        missing.append("tuned against generic builds")
+        missing.append("tuned against default llama.cpp")
     if data["serving"] and data["serving"]["primary"]:
         outcome = data["serving"]["primary"]
         question = "vLLM against llama.cpp server, fp16, 16 requests at a time"

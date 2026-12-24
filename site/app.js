@@ -204,18 +204,23 @@ function limitPanel(box, { rows }, peak) {
 }
 
 const settings = c => `${c.variant} build, micro-batch ${c.ubatch}, ${c.threads} threads, flash attention ${c.flash_attn}`;
+const gain = f => f.winner.variant === f.baseline.variant
+  ? `The winner is the default build, so all of the gain comes from the settings. The defaults were ${f.baseline.threads} threads and flash attention "${f.baseline.flash_attn}".`
+  : f.against_baseline_same_settings
+    ? `With the same settings on both, the winning build is ${f.against_baseline_same_settings.speedup.toFixed(2)}x the default build. The rest of the gain comes from the settings.`
+    : 'The build and the settings both changed, and the split between them was not measured.';
 function tunerPanel(box, { machines, sources }) {
-  box.append(el('h3', '', 'What a generic llama.cpp build costs you'));
+  box.append(el('h3', '', 'What tuning llama.cpp is worth on each machine'));
   const out = el('div'), all = machines.flatMap(m => m.models.map(f => ({ machine: m.name, weaker: m.weaker.filter(w => w.model === f.model), ...f })));
   choose(box, 'Machine and model', all.map((f, i) => [i, `${f.machine}, ${f.model.replace('.gguf', '')}`]), i => {
     const f = all[i], r = f.against_baseline, cmp = f.search_comparison; out.replaceChildren(); if (!out.isConnected) box.append(out);
     if (!f.winner || !r) { out.append(el('p', '', 'No recommendation: ' + f.problems.join('; '))); return; }
     const facts = el('div', 'answers'), w = f.workload;
-    for (const [big, small] of [[r.speedup.toFixed(2) + 'x', `tuned against the default build, ${VERDICT[f.verdict]}. 95% interval ${r.low.toFixed(2)} to ${r.high.toFixed(2)}`], [f.winner_seconds.toFixed(1) + ' s', `to read ${w.mix_prompt} tokens and write ${w.mix_gen}`], ...(cmp ? [[(100 * cmp.halving.seconds / cmp.full.seconds).toFixed(0) + '%', `of the full search's time, ${cmp.same_pick ? 'and it picked the same setup' : 'and it picked a different setup'}`]] : [])]) { const d = el('div'); d.append(el('p', 'big', big), el('span', '', small)); facts.append(d); }
-    out.append(el('p', '', `Recommended: ${settings(f.winner)}.` + (f.tied.length ? ` ${f.tied.length} other setup${f.tied.length > 1 ? 's are' : ' is'} statistically tied with it.` : '')), facts, el('p', '', 'Best time of each build in the full search. Shorter is better.'));
+    for (const [big, small] of [[r.speedup.toFixed(2) + 'x', `the speed of the default build and settings, ${VERDICT[f.verdict]}. 95% interval ${r.low.toFixed(2)} to ${r.high.toFixed(2)}`], [f.winner_seconds.toFixed(1) + ' s', `to read ${w.mix_prompt} tokens and write ${w.mix_gen}`], ...(cmp ? [[(100 * cmp.halving.seconds / cmp.full.seconds).toFixed(0) + '%', `of the full search's time, ${cmp.same_pick ? 'and it picked the same setup' : 'and it picked a different setup'}`]] : [])]) { const d = el('div'); d.append(el('p', 'big', big), el('span', '', small)); facts.append(d); }
+    out.append(el('p', '', `Recommended: ${settings(f.winner)}.` + (f.tied.length ? ` ${f.tied.length} other setup${f.tied.length > 1 ? 's are' : ' is'} statistically tied with it.` : '')), facts, el('p', '', gain(f)), el('p', '', 'Best time of each build in the full search. Shorter is better.'));
     bars(out, f.builds.map(b => ({ label: b.config.variant + (b.config.variant === f.baseline.variant ? ' (default)' : ''), value: b.seconds, text: b.seconds.toFixed(2) + ' s', strong: b.config.variant === f.winner.variant })));
     if (f.weaker.length) {
-      out.append(el('p', '', 'Builds with fewer CPU features, with the default settings: how many times longer than the default build they take.'));
+      out.append(el('p', 'next', 'Builds with fewer CPU features, with the default settings: how many times longer than the default build they take.'));
       bars(out, f.weaker.map(w => ({ label: w.variant, value: w.slower, text: interval([w.slower, w.low, w.high], 1) + 'x' })));
     }
     out.append(sourceNote(sources));
@@ -251,7 +256,7 @@ function results(data) {
   if (data.model) { const box = $('model'); box.append(el('h3', '', 'Inside Qwen3-1.7B, against the original model')); ratios(box, Object.entries(data.model.summary).map(([label, v]) => ({ label: MODEL_ROWS[label], primary: label.endsWith('generate'), ...v })), data.model.sources); }
   if (data.tuner) tunerPanel($('tuner'), data.tuner);
   if (data.serving) servingPanel($('serving'), data.serving);
-  const waiting = { speed: ['Kernel speed', 'K1 and K3 against torch.compile, and K2 against bitsandbytes, on a T4.'], model: ['Inside a real model', 'Qwen3-1.7B with the kernels swapped in, with a check that its output stays the same.'], tuner: ['Build tuner', 'How much speed a generic llama.cpp build leaves behind on each machine.'], serving: ['Serving', 'llama.cpp against vLLM with 1, 4 and 16 requests at a time.'] };
+  const waiting = { speed: ['Kernel speed', 'K1 and K3 against torch.compile, and K2 against bitsandbytes, on a T4.'], model: ['Inside a real model', 'Qwen3-1.7B with the kernels swapped in, with a check that its output stays the same.'], tuner: ['Build tuner', 'How much faster the best build and settings are than the llama.cpp defaults, on each machine.'], serving: ['Serving', 'llama.cpp against vLLM with 1, 4 and 16 requests at a time.'] };
   const missing = Object.keys(waiting).filter(k => !data[k]);
   if (missing.length) $('pending').append(el('h3', '', 'Not measured yet'));
   for (const k of missing) { const d = el('div', 'wait'); d.append(el('strong', '', waiting[k][0]), el('span', '', waiting[k][1])); $('pending').append(d); }
