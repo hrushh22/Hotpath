@@ -23,10 +23,25 @@ The 2% margin is there because timing a program against itself on this GPU gave 
 
 **Expectation, stated in advance:** a clear gain over eager. Against `torch.compile` the gain may be small or absent, because it can fuse the same steps.
 
+## Q2: does the gain survive inside a real model?
+
+**Model:** Qwen3-1.7B at a fixed revision, fp16, on a Kaggle T4, through the transformers library.
+
+**Variants:** the original model, the same model with K1 and K3 in every layer ("fused"), and the model with 4-bit weights through K2 plus K1 and K3 ("w4").
+
+**Workloads:** reading a prompt of 512 tokens, and generating 32 tokens one by one after 128 tokens of context. Every variant is fed the same tokens.
+
+**Primary comparisons:** generation speed, fused against original, and w4 against original. Prompt reading is descriptive.
+
+**Method and decision rule:** as in Q1, with 30 rounds in each of three fresh processes.
+
+**Output check:** a speedup only counts if the output is unchanged. Over the text, the most likely next token must agree at 99% of positions and the mean KL divergence must be below 0.001. The fused model is compared with the original. The w4 model is compared with the same 4-bit weights unpacked to fp16, because rounding the weights changes the answers whatever kernel is used. How much the rounding itself changes the answers is reported separately.
+
+**Expectation, stated in advance:** a small gain at most for fused, because matrix multiplies and Python overhead take most of the time. w4 has more room while generating.
+
 ## Still to be written, each before its first measurement
 
 - Q1 for K2 (4-bit weights): inputs and the existing kernel to compare with
-- Q2: the kernels inside Qwen3-1.7B
 - Q3 and Q4: the tuner
 - Serving comparison
 

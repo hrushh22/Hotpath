@@ -62,6 +62,16 @@ python = environment("kernels", "torch==2.16.0")
 module(python, "hotpath.kernels.bench", "--name", "speed_t4")
 """,
     ),
+    "model-speed": Job(
+        "kernels",
+        1.5,
+        """
+python = environment("kernels", "torch==2.16.0", "transformers==5.20.2")
+os.environ.update(PYTHONPATH=CODE + "/src")
+subprocess.run([python, "-m", "hotpath.serving", "fetch", "base", "--dir", "/tmp/models"], check=True)
+module(python, "hotpath.kernels.model", "--model", "/tmp/models/base", "--name", "model_t4")
+""",
+    ),
     # Exploratory: builds every CPU variant and times each once, to see what fits in a session. The final grid is
     # pre-registered after this run, and its samples are not reused.
     "tuner-cpu-smoke": Job(
