@@ -14,3 +14,23 @@
 - **Problem:** Triton's README lists NVIDIA support as compute capability 8.0 and up. The T4 is 7.5, so the free Kaggle GPU isn't officially supported.
 - **Options:** keep the T4 if the kernels compile and pass there, move the main kernel results to the Colab L4 (8.9), or use an older Triton version on the T4.
 - **How it gets decided:** `hotpath.probe` runs a kernel against PyTorch on a T4 with three setups: Kaggle's own, the newest PyTorch and Triton, and PyTorch 2.6 with Triton 3.2.
+
+## 4. What counts as a generic llama.cpp build
+- **Problem:** with `GGML_NATIVE=OFF`, llama.cpp still turns on everything up to AVX2 on x86. A build with every CPU feature off is much weaker than what people really use.
+- **Options:** compare against the build with everything off, or against upstream's own portable default.
+- **Choice:** upstream's default is the main baseline. The build with everything off is reported as a second reference. Decided before any measurement.
+- **Would change it:** upstream changing its default.
+
+## 5. Pick the winner and measure it on different runs
+- **Problem:** the best of many noisy results looks faster than it is.
+- **Choice:** the tuner searches with successive halving, then measures the winner, the other finalists and the baseline again on fresh rounds. Only the fresh rounds are reported.
+- **Limit:** ties are judged pair by pair at 95%, with no correction for several comparisons.
+- **Would change it:** a machine so stable that the two estimates always agree.
+
+## 6. Q4_K_M and Q8_0 never compete on speed
+- **Choice:** one search per model file, because the two give different output quality.
+
+## 7. A fair serving workload
+- **Choice:** random token ids as prompts, unique per request, with prompt caching off on both servers. Prompt and output lengths are then identical everywhere, and no server can reuse earlier work.
+- **Limit:** two servers can't be interleaved on one GPU, so each runs as its own block. The blocks are repeated in the opposite order to check for drift.
+- **Would change it:** a question about cache behaviour, which needs its own workload.

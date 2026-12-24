@@ -16,7 +16,7 @@ These are fixed before any final measurement, in `evals/preregistration.md`.
 |---|---|---|
 | Q1 | Do the fused kernels beat PyTorch eager and `torch.compile`? | Median time ratio per kernel on a T4, at input sizes fixed in advance |
 | Q2 | Does a kernel speedup survive inside a real model? | Tokens/s with and without the kernel in Qwen3-1.7B |
-| Q3 | How much speed does a generic llama.cpp build lose? | Tokens/s, tuned build vs portable build, on each machine |
+| Q3 | How much speed does a generic llama.cpp build lose? | Tokens/s, tuned build vs llama.cpp's own portable default, on each machine. A build with every CPU feature off is a second, weaker reference. |
 | Q4 | Does the tuner find a near-best setup without trying everything? | Gap to the best setup from a full search, and time spent |
 
 A kernel that loses to `torch.compile` is reported as a loss, with the reason.
@@ -53,6 +53,8 @@ Each kernel gets:
 The same model on llama.cpp server and vLLM, at 1, 4 and 16 concurrent requests: throughput, and p50 and p95 latency. TensorRT-LLM is added if it runs on the free GPU. Otherwise the report says why it doesn't.
 
 The two servers use different quantization formats, so the report compares each at its own format and at fp16, and never presents the gap as purely a server difference.
+
+Qwen publishes no 4-bit or fp16 GGUF files for Qwen3-1.7B. They are made from the official weights with llama.cpp's own tools, and vLLM quantizes the same weights with bitsandbytes when it loads them.
 
 ### Part 4: one upstream pull request
 
