@@ -29,3 +29,7 @@ The 2% margin is there because timing a program against itself on this GPU gave 
 - Q2: the kernels inside Qwen3-1.7B
 - Q3 and Q4: the tuner
 - Serving comparison
+
+## Changes
+
+- **2026-12-23, before any speed result:** the Colab L4 runs are dropped, and everything runs on Kaggle. Q1 therefore covers the T4 in fp16 only. The primary comparisons are unchanged.

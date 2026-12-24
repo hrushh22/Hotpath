@@ -14,7 +14,7 @@
 - **Problem:** Triton's README lists NVIDIA support as compute capability 8.0 and up. The T4 is 7.5, so the free Kaggle GPU isn't officially supported.
 - **Options:** keep the T4 if the kernels compile and pass there, move the main kernel results to the Colab L4 (8.9), or use an older Triton version on the T4.
 - **Evidence:** on a Kaggle T4, a test kernel matched PyTorch exactly in fp32, fp16 and bf16 with Triton 3.9.0 and 3.6.0. Triton 3.2.0 failed to compile bf16. Results are in `results/probe/`.
-- **Choice:** the T4 with PyTorch 2.16.0 and Triton 3.9.0. The L4 stays the second GPU.
+- **Choice:** the T4 with PyTorch 2.16.0 and Triton 3.9.0. It is the only GPU type, because everything runs on Kaggle.
 - **Would change it:** a kernel that Triton miscompiles on the T4. Every kernel is tested there against a float64 calculation, because upstream doesn't test this GPU.
 
 ## 4. What counts as a generic llama.cpp build
