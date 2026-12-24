@@ -144,7 +144,7 @@ def step(name, *command, **env):
 packages = ["torch==2.16.0", "transformers==5.20.2", "bitsandbytes==0.51.0", "pytest==9.2.0"]
 kernels = environment("kernels", *packages)
 step("kernel imports", kernels, "-c", "import bitsandbytes, hotpath.kernels.w4, hotpath.kernels.tune")
-vllm = environment("vllm", "vllm==0.35.0", "vllm-bnb-plugin==0.0.3", "bitsandbytes==0.51.0")
+vllm = environment("vllm", *VLLM, numpy="2.4.6")
 step("vllm imports", vllm, "-c", "import vllm, bitsandbytes, hotpath.serving.cli; print(vllm.__version__)")
 flags = [
     "import subprocess, sys",
@@ -207,7 +207,7 @@ folder = BUILDS + "/cuda-this-gpu"
         + LLAMA_SERVER
         + GGUF
         + """
-python = environment("vllm", "vllm==0.35.0", "vllm-bnb-plugin==0.0.3", "bitsandbytes==0.51.0")
+python = environment("vllm", *VLLM, numpy="2.4.6")
 os.environ["PATH"] = "/tmp/env-vllm/bin:" + os.environ["PATH"]
 llama = ["llamacpp", "--binary", folder + "/bin/llama-server", "--model"]
 vllm = ["vllm", "--binary", "/tmp/env-vllm/bin/vllm", "--model", "/tmp/models/base"]
@@ -234,16 +234,17 @@ TEMPLATE = """import base64, io, json, os, subprocess, sys, tarfile
 
 COMMIT, BUNDLE = json.loads({payload!r})
 CODE = "/tmp/hotpath"
+VLLM = ("vllm==0.35.0", "vllm-bnb-plugin==0.0.3", "bitsandbytes==0.51.0")  # vLLM needs NumPy below 2.5
 print("code at", COMMIT, flush=True)
 tarfile.open(fileobj=io.BytesIO(base64.b64decode(BUNDLE))).extractall(CODE, filter="data")
 
 
-def environment(name, *packages):
+def environment(name, *packages, numpy="2.5.5"):
     subprocess.run([sys.executable, "-m", "pip", "install", "-q", "uv"], check=True)
     folder = "/tmp/env-" + name
     subprocess.run([sys.executable, "-m", "uv", "venv", "-q", "--python", "3.12", folder], check=True)
     install = [sys.executable, "-m", "uv", "pip", "install", "-q", "--python", folder + "/bin/python"]
-    subprocess.run([*install, "numpy==2.5.5", *packages], check=True)
+    subprocess.run([*install, "numpy==" + numpy, *packages], check=True)
     return folder + "/bin/python"
 
 
