@@ -273,8 +273,10 @@ def readme_block(data: Mapping[str, Any]) -> str:
                 if gap:
                     near = "near-best" if gap["high"] < 1.05 else "not shown to be near-best"
                     text = f"full search's pick is {gap['full_pick_speedup_over_halving_pick']:.2f}x"
-                    interval = f"[{gap['low']:.2f}, {gap['high']:.2f}]"
-                    lines.append((f"Quick search against full search, {name}", near, f"{text} {interval}"))
+                    text += f" [{gap['low']:.2f}, {gap['high']:.2f}]"
+                    if found["search_comparison"]["same_pick"]:
+                        text = "both picked the same setup"
+                    lines.append((f"Quick search against full search, {name}", near, text))
     else:
         missing.append("tuned against default llama.cpp")
     if data["serving"] and data["serving"]["primary"]:

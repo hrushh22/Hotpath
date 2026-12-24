@@ -23,6 +23,10 @@ It also compares two ways to serve the same model, llama.cpp server and vLLM.
 | Quick search against full search, Qwen3-1.7B-Q4_K_M.gguf on AMD EPYC 7B12, session 1 | **near-best** | full search's pick is 1.00x [0.99, 1.01] |
 | Best llama.cpp setup against the default, Qwen3-1.7B-Q8_0.gguf on AMD EPYC 7B12, session 1 (same build, so the settings alone) | **faster** | 1.17x [1.17, 1.18] |
 | Quick search against full search, Qwen3-1.7B-Q8_0.gguf on AMD EPYC 7B12, session 1 | **near-best** | full search's pick is 0.99x [0.99, 1.00] |
+| Best llama.cpp setup against the default, Qwen3-1.7B-Q4_K_M.gguf on Intel(R) Xeon(R) CPU @ 2.20GHz, session 2 (same build, so the settings alone) | **faster** | 1.18x [1.18, 1.18] |
+| Quick search against full search, Qwen3-1.7B-Q4_K_M.gguf on Intel(R) Xeon(R) CPU @ 2.20GHz, session 2 | **near-best** | both picked the same setup |
+| Best llama.cpp setup against the default, Qwen3-1.7B-Q8_0.gguf on Intel(R) Xeon(R) CPU @ 2.20GHz, session 2 (same build, so the settings alone) | **faster** | 1.18x [1.18, 1.19] |
+| Quick search against full search, Qwen3-1.7B-Q8_0.gguf on Intel(R) Xeon(R) CPU @ 2.20GHz, session 2 | **near-best** | both picked the same setup |
 
 Above 1x means faster. A result only counts as a difference beyond 2%, in every run.
 
@@ -52,6 +56,13 @@ uv run hotpath recommend --model model.gguf       # search, then measure the win
 ```
 
 You need git, CMake and a C++ compiler. The result names the winner, its speedup over the default build with a 95% interval, and every setup that is statistically tied with it.
+
+On two different Kaggle CPUs (AMD EPYC 7B12 and Intel Xeon 2.20 GHz), with a 4-bit and an 8-bit Qwen3-1.7B:
+
+- **Threads mattered, the build didn't.** The best setup was 1.17x to 1.18x faster than the defaults. The gain came from using all 4 logical cores instead of the 2 physical ones.
+- **Compiling for the exact CPU (`native`) never won.** With the best settings for each, it took 0% to 5% longer than the default AVX2 build. Neither CPU has AVX-512, where the build might matter more.
+- **A build without modern CPU features is very slow.** With every feature off, the 4-bit model took 17 to 22 times as long, and the 8-bit model about 4 times.
+- **The quick search took about 37% of the full search's time** and its picks were as good.
 
 ## How it is measured
 
