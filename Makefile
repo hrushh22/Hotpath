@@ -1,4 +1,4 @@
-.PHONY: setup lint types test check probe
+.PHONY: setup lint types test readme check site probe
 
 setup:
 	uv sync --locked
@@ -13,7 +13,15 @@ types:
 test:
 	uv run pytest -q
 
-check: lint types test
+# the numbers in README.md must come from results/
+readme:
+	uv run python -m hotpath.publish readme --check
+
+check: lint types test readme
+
+site:
+	uv run python -m hotpath.publish site
+	uv run python -m http.server 8000 --directory site
 
 # feasibility check on a free Kaggle T4 (needs KAGGLE_API_TOKEN)
 probe:

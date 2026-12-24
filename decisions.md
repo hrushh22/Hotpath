@@ -32,7 +32,14 @@
 ## 6. Q4_K_M and Q8_0 never compete on speed
 - **Choice:** one search per model file, because the two give different output quality.
 
-## 7. A fair serving workload
+## 7. bitsandbytes is what K2 has to beat
+- **Problem:** beating "unpack first" is easy and proves little.
+- **Options:** torchao, bitsandbytes, or only our own unpacking baseline.
+- **Choice:** bitsandbytes, called as a user would call it. It is widely used, also stores weights in 4 bits, and its newest version has a kernel tuned for the T4.
+- **Limit:** its format keeps a scale for every 64 weights and ours for every 128, so the comparison is about speed, not model quality.
+- **Would change it:** a faster open-source 4-bit kernel that supports the T4.
+
+## 8. A fair serving workload
 - **Choice:** random token ids as prompts, unique per request, with prompt caching off on both servers. Prompt and output lengths are then identical everywhere, and no server can reuse earlier work.
 - **Limit:** two servers can't be interleaved on one GPU, so each runs as its own block. The blocks are repeated in the opposite order to check for drift.
 - **Would change it:** a question about cache behaviour, which needs its own workload.

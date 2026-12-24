@@ -143,8 +143,31 @@ function sameCode(p) {
 }
 
 const VERDICT = { faster: '▲ faster', slower: '▼ slower', 'no clear difference': '= no clear difference' };
+const sourceNote = files => { const p = el('p', 'note', 'Raw data: '); files.forEach((f, i) => { const a = el('a', '', f.split('/').pop()); a.href = 'https://github.com/hrushh22/Hotpath/blob/main/' + f; if (i) p.append(', '); p.append(a); }); return p; };
+const interval = (v, digits) => v[1] === null ? v[0].toFixed(digits) : `${v[0].toFixed(digits)} [${v[1].toFixed(digits)}, ${v[2].toFixed(digits)}]`;
+
+/* a row of choices; calls back with the chosen key now and on every change */
+function choose(box, legend, options, pick) {
+  const set = el('fieldset'); set.append(el('legend', '', legend));
+  options.forEach(([key, text], i) => {
+    const label = el('label'), input = el('input');
+    Object.assign(input, { type: 'radio', name: legend, value: key, checked: !i }); input.onchange = () => pick(key);
+    label.append(input, el('span', '', text)); set.append(label);
+  });
+  box.append(set); pick(options[0][0]);
+}
+
+/* horizontal bars from zero, with the value written out */
+function bars(box, items, limit) {
+  const most = limit || Math.max(...items.map(i => i.value));
+  for (const { label, value, text, strong } of items) {
+    const row = el('div', 'step result'), bar = el('div', 'bar'), fill = el('i', strong ? 'write' : 'read');
+    fill.style.width = 100 * value / most + '%'; bar.append(fill); row.append(el('span', '', label), bar, el('b', '', text)); box.append(row);
+  }
+}
+
 /* one row per case, one interval per repeat, on a log scale where equal steps mean equal ratios */
-function ratios(box, cases, source) {
+function ratios(box, cases, sources) {
   chart(box, (svg, W) => {
     const wide = W > 640, rowH = wide ? 44 : 66, left = wide ? 230 : 0, right = wide ? 170 : 0, H = cases.length * rowH + 36, all = cases.flatMap(c => c.repeats.flatMap(r => [r.low, r.high]));
     const lo = Math.log(Math.min(.9, ...all)), hi = Math.log(Math.max(1.1, ...all)), x = v => left + 8 + (Math.log(v) - lo) / (hi - lo) * (W - left - right - 16);
@@ -154,21 +177,77 @@ function ratios(box, cases, source) {
     cases.forEach((c, i) => {
       const y = i * rowH + (wide ? 22 : 44), label = c.primary ? c.label + ' (main test)' : c.label;
       svg.append(svgEl('text', { x: 0, y: wide ? y + 4 : i * rowH + 18, style: 'fill:var(--ink)' }, label), svgEl('text', { x: W, y: wide ? y + 4 : i * rowH + 18, 'text-anchor': 'end' }, VERDICT[c.verdict] || c.verdict));
-      c.repeats.forEach((r, j) => { const yy = y + (j - 1) * 9, col = c.verdict === 'faster' ? 'var(--red)' : 'var(--ink)', g = svgEl('g', {}); g.append(svgEl('line', { x1: x(r.low), x2: x(r.high), y1: yy, y2: yy, stroke: col, 'stroke-width': 2 }), svgEl('circle', { cx: x(r.speedup), cy: yy, r: 4, fill: col }), svgEl('rect', { x: x(r.speedup) - 14, y: yy - 5, width: 28, height: 10, fill: 'transparent' })); hover(g, r.speedup.toFixed(3) + 'x', `${c.label}, run ${j + 1}, interval ${r.low.toFixed(3)} to ${r.high.toFixed(3)}`); svg.append(g); });
+      c.repeats.forEach((r, j) => { const yy = y + (j - (c.repeats.length - 1) / 2) * 9, col = c.verdict === 'faster' ? 'var(--red)' : 'var(--ink)', g = svgEl('g', {}); g.append(svgEl('line', { x1: x(r.low), x2: x(r.high), y1: yy, y2: yy, stroke: col, 'stroke-width': 2 }), svgEl('circle', { cx: x(r.speedup), cy: yy, r: 4, fill: col }), svgEl('rect', { x: x(r.speedup) - 14, y: yy - 5, width: 28, height: 10, fill: 'transparent' })); hover(g, r.speedup.toFixed(3) + 'x', `${c.label}, run ${j + 1}, interval ${r.low.toFixed(3)} to ${r.high.toFixed(3)}`); svg.append(g); });
     });
   });
-  const more = el('details'), wrap = el('div', 'scroll'); wrap.append(table(['Case', 'Verdict', 'Run 1', 'Run 2', 'Run 3'], cases.map(c => [c.label, c.verdict, ...c.repeats.map(r => `${r.speedup.toFixed(3)} [${r.low.toFixed(3)}, ${r.high.toFixed(3)}]`)])));
-  more.append(el('summary', '', 'Show the numbers as a table'), wrap); box.append(more);
-  const p = el('p', 'note', 'Raw data: '), a = el('a', '', source); a.href = 'https://github.com/hrushh22/Hotpath/blob/main/' + source; p.append(a); box.append(p);
+  const more = el('details'), wrap = el('div', 'scroll');
+  wrap.append(table(['Case', 'Verdict', 'Speedup in each run'], cases.map(c => [c.label, c.verdict, c.repeats.map(r => interval([r.speedup, r.low, r.high], 3)).join(', ')])));
+  more.append(el('summary', '', 'Show the numbers as a table'), wrap); box.append(more, sourceNote(sources));
 }
 
+const AGAINST = { compile: 'torch.compile', eager: 'plain PyTorch', bitsandbytes: 'bitsandbytes', fp16: 'fp16 weights', unpack: 'unpacking first' };
+function speedPanel(box, { rows, sources }) {
+  const out = el('div'), kept = redraws.length;
+  box.append(el('h3', '', 'Each kernel against existing code'));
+  const present = Object.keys(AGAINST).filter(b => rows.some(r => r['vs_' + b]));
+  choose(box, 'Compare with', present.map(b => [b, AGAINST[b]]), base => {
+    redraws.length = kept; out.replaceChildren(); if (!out.isConnected) box.append(out);
+    const cases = rows.filter(r => r['vs_' + base]);
+    ratios(out, cases.map(r => ({ label: `${r.kernel}, ${r.rows} token${r.rows > 1 ? 's' : ''}`, primary: r.primary && ['compile', 'bitsandbytes'].includes(base), ...r['vs_' + base] })), sources);
+    const c = cases.find(r => r.primary) || cases[0];
+    out.append(el('p', 'note', `PyTorch's profiler counted ${launches(c.launches[base])} for ${AGAINST[base]} and ${c.launches.hotpath} for ${c.kernel}.`));
+  });
+}
+function limitPanel(box, { rows }, peak) {
+  box.append(el('h3', '', 'How close each kernel gets to the memory limit'), el('p', '', `The T4 moved ${peak.toFixed(0)} GB/s in our own bandwidth test. A full bar means that memory speed is all that holds the kernel back. A short bar means something else does: starting the kernel, or arithmetic.`));
+  bars(box, rows.map(r => ({ label: `${r.kernel}, ${r.rows} token${r.rows > 1 ? 's' : ''}${r.primary ? ' (main test)' : ''}`, value: Math.min(r.gb_per_s, peak), text: `${r.gb_per_s.toFixed(0)} GB/s`, strong: r.primary })), peak);
+}
+
+const settings = c => `${c.variant} build, micro-batch ${c.ubatch}, ${c.threads} threads, flash attention ${c.flash_attn}`;
+function tunerPanel(box, { machines, sources }) {
+  box.append(el('h3', '', 'What a generic llama.cpp build costs you'));
+  const out = el('div'), all = machines.flatMap(m => m.models.map(f => ({ machine: m.name, ...f })));
+  choose(box, 'Machine and model', all.map((f, i) => [i, `${f.machine}, ${f.model.replace('.gguf', '')}`]), i => {
+    const f = all[i], r = f.against_baseline, cmp = f.search_comparison; out.replaceChildren(); if (!out.isConnected) box.append(out);
+    if (!f.winner || !r) { out.append(el('p', '', 'No recommendation: ' + f.problems.join('; '))); return; }
+    const facts = el('div', 'answers'), w = f.workload;
+    for (const [big, small] of [[r.speedup.toFixed(2) + 'x', `tuned against the default build, ${VERDICT[f.verdict]}. 95% interval ${r.low.toFixed(2)} to ${r.high.toFixed(2)}`], [f.winner_seconds.toFixed(1) + ' s', `to read ${w.mix_prompt} tokens and write ${w.mix_gen}`], ...(cmp ? [[(100 * cmp.halving.seconds / cmp.full.seconds).toFixed(0) + '%', `of the full search's time, ${cmp.same_pick ? 'and it picked the same setup' : 'and it picked a different setup'}`]] : [])]) { const d = el('div'); d.append(el('p', 'big', big), el('span', '', small)); facts.append(d); }
+    out.append(el('p', '', `Recommended: ${settings(f.winner)}.` + (f.tied.length ? ` ${f.tied.length} other setup${f.tied.length > 1 ? 's are' : ' is'} statistically tied with it.` : '')), facts, el('p', '', 'Best time of each build in the full search. Shorter is better.'));
+    bars(out, f.builds.map(b => ({ label: b.config.variant + (b.config.variant === f.baseline.variant ? ' (default)' : ''), value: b.seconds, text: b.seconds.toFixed(2) + ' s', strong: b.config.variant === f.winner.variant })));
+    out.append(sourceNote(sources));
+  });
+}
+
+const METRICS = { throughput: ['Tokens per second', 'Higher is better.', 0], ttft_p50: ['First token, typical', 'Milliseconds until the first token, median. Lower is better.', 0], ttft_p95: ['First token, slowest 5%', 'Milliseconds until the first token, 95th percentile. Lower is better.', 0], latency_p50: ['Full answer, typical', 'Seconds for a whole answer, median. Lower is better.', 2], latency_p95: ['Full answer, slowest 5%', 'Seconds for a whole answer, 95th percentile. Lower is better.', 2] };
+function servingPanel(box, { runs, primary, sources }) {
+  box.append(el('h3', '', 'Two servers, the same model and the same requests'));
+  if (primary && !primary.repeats.length) box.append(el('p', '', 'Main test, fp16 with 16 requests at a time: ' + primary.verdict + '.'));
+  else if (primary) box.append(el('p', '', `Main test, fp16 with 16 requests at a time: vLLM reaches ${primary.repeats.map(r => r.speedup.toFixed(2) + 'x').join(' and ')} llama.cpp's throughput in the two passes. Verdict for vLLM: ${primary.verdict}.`));
+  const out = el('div'); let metric = 'throughput', weights = '';
+  const paint = () => {
+    if (!weights) return; out.replaceChildren(el('p', '', METRICS[metric][1]));
+    const shown = runs.filter(r => r.format === weights), most = Math.max(...shown.flatMap(r => Object.values(r.levels).map(l => l[metric][0] || 0)));
+    for (const level of Object.keys(shown[0].levels)) {
+      out.append(el('h4', '', `${level} request${level > 1 ? 's' : ''} at a time`));
+      bars(out, shown.filter(r => r.levels[level][metric][0] !== null).sort((a, b) => a.server.localeCompare(b.server) || a.pass - b.pass).map(r => { const l = r.levels[level]; return { label: `${r.server === 'vllm' ? 'vLLM' : r.server}, pass ${r.pass}`, value: l[metric][0], text: interval(l[metric], METRICS[metric][2]) + (l.failed ? `, ${l.failed} of ${l.requests} failed` : ''), strong: r.server === 'vllm' }; }), most);
+    }
+    if (weights !== 'fp16') out.append(el('p', 'note', 'Here each server uses its own 4-bit format, so a difference is not down to the server alone.'));
+    out.append(sourceNote(sources));
+  };
+  const names = { fp16: 'fp16', q4: '4-bit', q8: '8-bit' };
+  choose(box, 'Measure', Object.entries(METRICS).map(([k, v]) => [k, v[0]]), k => { metric = k; paint(); });
+  choose(box, 'Weights', [...new Set(runs.map(r => r.format))].sort((a, b) => (b === 'fp16') - (a === 'fp16')).map(f => [f, names[f]]), f => { weights = f; paint(); });
+  box.append(out);
+}
+
+const MODEL_ROWS = { 'fused, read prompt': 'K1 and K3, reading', 'fused, generate': 'K1 and K3, writing', 'w4, read prompt': 'All three, reading', 'w4, generate': 'All three, writing' };
+const launches = n => `${n} GPU launch${n === 1 ? '' : 'es'}`;
 function results(data) {
-  if (data.speed) for (const base of ['compile', 'eager']) {
-    const box = el('div'); $('speed').append(el('h3', '', base === 'compile' ? 'Kernels against torch.compile' : 'Kernels against plain PyTorch'), box);
-    ratios(box, data.speed.rows.map(r => ({ label: `${r.kernel}, ${r.rows} token${r.rows > 1 ? 's' : ''}`, primary: r.primary && base === 'compile', ...r['vs_' + base] })), data.speed.source);
-  }
-  if (data.model) { const box = el('div'); $('model').append(el('h3', '', 'Inside Qwen3-1.7B, against the original model'), box); ratios(box, Object.entries(data.model.summary).map(([label, v]) => ({ label, ...v })), data.model.source); }
-  const waiting = { speed: ['Kernel speed', 'Each kernel against PyTorch, with and without torch.compile, on a T4.'], model: ['Inside a real model', 'Qwen3-1.7B with the kernels swapped in, with a check that its output stays the same.'], tuner: ['Build tuner', 'How much speed a generic llama.cpp build leaves behind on each machine.'], serving: ['Serving', 'llama.cpp against vLLM with 1, 4 and 16 users at once.'] };
+  if (data.speed) { speedPanel($('speed'), data.speed); if (data.probe) limitPanel($('speed'), data.speed, data.probe.gb_per_s); }
+  if (data.model) { const box = $('model'); box.append(el('h3', '', 'Inside Qwen3-1.7B, against the original model')); ratios(box, Object.entries(data.model.summary).map(([label, v]) => ({ label: MODEL_ROWS[label], primary: label.endsWith('generate'), ...v })), data.model.sources); }
+  if (data.tuner) tunerPanel($('tuner'), data.tuner);
+  if (data.serving) servingPanel($('serving'), data.serving);
+  const waiting = { speed: ['Kernel speed', 'K1 and K3 against torch.compile, and K2 against bitsandbytes, on a T4.'], model: ['Inside a real model', 'Qwen3-1.7B with the kernels swapped in, with a check that its output stays the same.'], tuner: ['Build tuner', 'How much speed a generic llama.cpp build leaves behind on each machine.'], serving: ['Serving', 'llama.cpp against vLLM with 1, 4 and 16 requests at a time.'] };
   const missing = Object.keys(waiting).filter(k => !data[k]);
   if (missing.length) $('pending').append(el('h3', '', 'Not measured yet'));
   for (const k of missing) { const d = el('div', 'wait'); d.append(el('strong', '', waiting[k][0]), el('span', '', waiting[k][1])); $('pending').append(d); }

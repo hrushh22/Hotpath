@@ -32,6 +32,34 @@ class Job:
     gpu: bool = True
 
 
+# steps shared by the llama.cpp jobs
+SHELL = """
+def sh(*command, check=True, **env):
+    done = subprocess.run(command, check=check, env=dict(os.environ, **env))
+    return done.returncode
+
+
+WORK, BUILDS = "/tmp/tuner", "/tmp/tuner/builds"
+cli = [sys.executable, "-u", "-m", "hotpath.cli"]
+os.environ.update(PYTHONPATH=CODE + "/src", HOTPATH_COMMIT=COMMIT)
+os.environ["PATH"] += ":/usr/local/cuda/bin"
+sh(*cli, "detect")
+"""
+
+# The official fp16 weights as GGUF, and 4-bit weights made from them. QUANTIZER is the build to take the tool from.
+GGUF = """
+sh("cmake", "--build", BUILDS + "/" + QUANTIZER, "--target", "llama-quantize", "-j", "4")
+sh(sys.executable, "-m", "hotpath.serving", "fetch", "base", "gguf-q8", "--dir", "/tmp/models")
+sh(sys.executable, "-m", "pip", "install", "-q", "uv")
+sh(sys.executable, "-m", "uv", "venv", "-q", "--python", "3.12", "/tmp/convert")
+requirements = WORK + "/llama.cpp/requirements/requirements-convert_hf_to_gguf.txt"
+sh(sys.executable, "-m", "uv", "pip", "install", "-q", "--python", "/tmp/convert/bin/python", "-r", requirements)
+convert = ["/tmp/convert/bin/python", WORK + "/llama.cpp/convert_hf_to_gguf.py", "/tmp/models/base"]
+sh(*convert, "--outtype", "f16", "--outfile", "/tmp/models/f16.gguf")
+q4, q8 = "/tmp/models/Qwen3-1.7B-Q4_K_M.gguf", "/tmp/models/gguf-q8/Qwen3-1.7B-Q8_0.gguf"
+sh(BUILDS + "/" + QUANTIZER + "/bin/llama-quantize", "/tmp/models/f16.gguf", q4, "Q4_K_M")
+"""
+
 JOBS = {
     # Kaggle's own Python, the newest PyTorch, and PyTorch 2.6, which comes with Triton 3.2: the last series that
     # listed support for the T4's generation
@@ -56,10 +84,11 @@ module(python, "hotpath.kernels.tune", "--name", "tuning_t4")
     ),
     "kernel-speed": Job(
         "kernels",
-        1.0,
+        1.5,
         """
-python = environment("kernels", "torch==2.16.0")
+python = environment("kernels", "torch==2.16.0", "bitsandbytes==0.51.0")
 module(python, "hotpath.kernels.bench", "--name", "speed_t4")
+module(python, "hotpath.kernels.bench", "--kernels", "K2", "--name", "w4_speed_t4")
 """,
     ),
     "model-speed": Job(
@@ -77,32 +106,69 @@ module(python, "hotpath.kernels.model", "--model", "/tmp/models/base", "--name",
     "tuner-cpu-smoke": Job(
         "tuner",
         6.0,
-        """
-def sh(*command):
-    subprocess.run(command, check=True)
-
-
-WORK, BUILDS = "/tmp/tuner", "/tmp/tuner/builds"
-cli = [sys.executable, "-u", "-m", "hotpath.cli"]
-os.environ.update(PYTHONPATH=CODE + "/src", HOTPATH_COMMIT=COMMIT)
-sh(*cli, "detect")
+        SHELL
+        + """
 sh(*cli, "build", "--work", WORK)
-sh("cmake", "--build", BUILDS + "/native", "--target", "llama-quantize", "-j", "4")
-sh(sys.executable, "-m", "hotpath.serving", "fetch", "base", "gguf-q8", "--dir", "/tmp/models")
-sh(sys.executable, "-m", "pip", "install", "-q", "uv")
-sh(sys.executable, "-m", "uv", "venv", "-q", "--python", "3.12", "/tmp/convert")
-requirements = WORK + "/llama.cpp/requirements/requirements-convert_hf_to_gguf.txt"
-sh(sys.executable, "-m", "uv", "pip", "install", "-q", "--python", "/tmp/convert/bin/python", "-r", requirements)
-convert = ["/tmp/convert/bin/python", WORK + "/llama.cpp/convert_hf_to_gguf.py", "/tmp/models/base"]
-sh(*convert, "--outtype", "f16", "--outfile", "/tmp/models/f16.gguf")
-q4 = "/tmp/models/Qwen3-1.7B-Q4_K_M.gguf"
-sh(BUILDS + "/native/bin/llama-quantize", "/tmp/models/f16.gguf", q4, "Q4_K_M")
-models = [q4, "/tmp/models/gguf-q8/Qwen3-1.7B-Q8_0.gguf"]
+QUANTIZER = "native"
+"""
+        + GGUF
+        + """
 sizes = ["--prompt", "128", "--gen", "32", "--batch", "2048", "--ubatch", "128", "512"]
 out = ["--rounds", "1", "--out", "/kaggle/working", "--name", "smoke_kaggle_cpu"]
-sh(*cli, "bench", "--work", WORK, "--model", *models, *sizes, *out)
+sh(*cli, "bench", "--work", WORK, "--model", q4, q8, *sizes, *out)
 """,
         gpu=False,
+    ),
+    "tuner-gpu": Job(
+        "tuner",
+        5.0,
+        SHELL
+        + """
+sh(*cli, "build", "--work", WORK, "--variants", "cuda-this-gpu", "cuda-all")
+QUANTIZER = "cuda-this-gpu"
+"""
+        + GGUF
+        + """
+sizes = ["--prompt", "2048", "--gen", "128", "--batch", "2048", "--ubatch", "256", "512", "1024", "2048"]
+search = ["--mode", "both", "--threads", "2", "--out", "/kaggle/working", "--name", "kaggle_t4"]
+sh(*cli, "recommend", "--work", WORK, "--model", q4, q8, *sizes, *search)
+""",
+    ),
+    # The servers take turns, and the second pass runs in the opposite order. One failed run must not cost the others.
+    "serving": Job(
+        "serving",
+        5.0,
+        SHELL
+        + """
+sh(*cli, "build", "--work", WORK, "--variants", "cuda-this-gpu")
+QUANTIZER = "cuda-this-gpu"
+folder = BUILDS + "/cuda-this-gpu"
+server = ["-DLLAMA_BUILD_SERVER=ON", "-DLLAMA_BUILD_UI=OFF", "-DLLAMA_USE_PREBUILT_UI=OFF"]
+sh("cmake", "-S", WORK + "/llama.cpp", "-B", folder, *server)
+sh("cmake", "--build", folder, "--target", "llama-server", "-j", "4")
+"""
+        + GGUF
+        + """
+python = environment("vllm", "vllm==0.35.0", "vllm-bnb-plugin==0.0.3", "bitsandbytes==0.51.0")
+os.environ["PATH"] = "/tmp/env-vllm/bin:" + os.environ["PATH"]
+llama = ["llamacpp", "--binary", folder + "/bin/llama-server", "--model"]
+vllm = ["vllm", "--binary", "/tmp/env-vllm/bin/vllm", "--model", "/tmp/models/base"]
+order = [
+    ("llamacpp_fp16", [*llama, "/tmp/models/f16.gguf", "--format", "fp16"]),
+    ("vllm_fp16", [*vllm, "--format", "fp16"]),
+    ("llamacpp_q4", [*llama, q4, "--format", "q4"]),
+    ("vllm_q4", [*vllm, "--format", "q4"]),
+]
+failed = []
+for number, runs in enumerate((order, order[::-1]), start=1):
+    for name, options in runs:
+        name = name + "_pass" + str(number)
+        files = ["--out", "/kaggle/working/" + name + ".json", "--log", "/kaggle/working/" + name + ".txt"]
+        if sh(python, "-u", "-m", "hotpath.serving", "run", *options, *files, check=False):
+            failed.append(name)
+if failed:
+    sys.exit("failed: " + ", ".join(failed))
+""",
     ),
 }
 

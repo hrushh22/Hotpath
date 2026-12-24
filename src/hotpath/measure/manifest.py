@@ -12,7 +12,7 @@ from importlib import metadata
 from pathlib import Path
 from typing import Any
 
-PACKAGES = ("numpy", "torch", "triton", "transformers", "vllm")
+PACKAGES = ("numpy", "torch", "triton", "transformers", "vllm", "bitsandbytes")
 GPU_FIELDS = ("name", "driver_version", "memory.total", "clocks.max.sm", "clocks.max.mem", "power.limit")
 
 

@@ -39,12 +39,67 @@ The 2% margin is there because timing a program against itself on this GPU gave 
 
 **Expectation, stated in advance:** a small gain at most for fused, because matrix multiplies and Python overhead take most of the time. w4 has more room while generating.
 
-## Still to be written, each before its first measurement
+## Q1 for K2: does multiplying by 4-bit weights directly pay off?
 
-- Q1 for K2 (4-bit weights): inputs and the existing kernel to compare with
-- Q3 and Q4: the tuner
-- Serving comparison
+**Hardware and software:** as in Q1, plus bitsandbytes 0.51.0.
+
+**Contenders:**
+- **Hotpath:** K2 with 4-bit weights and one fp16 scale for every 128 weights. One row uses the "row" path and more rows use the "block" path.
+- **bitsandbytes:** `Linear4bit` with `fp4` weights and its default settings, called the way a user would call it. It stores one fp32 scale for every 64 weights, so it reads about 9% more bytes per weight (0.5625 against 0.516).
+- **fp16:** the same matrix, not quantized, through `torch.nn.functional.linear`.
+- **Unpack:** K2's weights turned back into an fp16 matrix on every call, then multiplied.
+
+**Inputs:** the 2048 to 6144 layer of Qwen3-1.7B, fp16, with 1, 32, 128 and 512 rows.
+
+**Primary comparison:** Hotpath against bitsandbytes with one row, which is what happens for every generated token. Everything else is descriptive.
+
+**Block sizes** are chosen before this benchmark, on a 1024 to 3072 matrix that isn't part of it (`results/kernels/tuning_t4.json`).
+
+**Method and decision rule:** as in Q1.
+
+**Expectation, stated in advance:** clearly faster than unpacking first, and faster than fp16 for one row, because a quarter of the bytes are read. Against bitsandbytes the result is open: its newest version has a kernel tuned for the T4. With many rows, Hotpath may well lose.
+
+**Limit:** the two 4-bit formats round weights differently. This compares speed, not model quality.
+
+## Q3 and Q4 on the T4: the tuner
+
+**Machine:** Kaggle T4 session, one GPU, llama.cpp at the pinned commit.
+
+**Baseline:** the `cuda-all` build with llama.cpp's default settings (batch 2048, micro-batch 512, flash attention "auto", every layer on the GPU).
+
+**Search space, per model file:** 16 setups. Two builds (`cuda-all` and `cuda-this-gpu`), micro-batch 256, 512, 1024 and 2048, and flash attention on and off. Batch 2048, 2 CPU threads and every layer on the GPU stay fixed.
+
+**Models:** Qwen3-1.7B in Q4_K_M and Q8_0, each searched separately.
+
+**Workload:** 2048 prompt tokens and 128 generated tokens. The score is the time for both.
+
+**Q3, primary comparison:** the quick search's pick against the baseline, on 20 fresh rounds after the search. **Faster** if the whole 95% interval is above 1.02, **slower** if it is below 0.98, otherwise **no clear difference**. One result per model file. The same settings on the baseline build are reported too, because that separates the build from the settings.
+
+**Q4, primary comparison:** the quick search (successive halving) against a full search with 10 rounds of every setup, both measured again on the fresh rounds. The quick search is **near-best** if the whole interval for "full search's pick over quick search's pick" is below 1.05. The time both searches took is reported.
+
+**Expectation, stated in advance:** little or no gain from building for one GPU type, because llama.cpp already compiles code for each generation. A larger micro-batch may help with long prompts.
+
+## Serving: llama.cpp server against vLLM
+
+**Hardware and software:** one Kaggle T4, llama.cpp at the pinned commit built for this GPU, vLLM 0.35.0.
+
+**Workload:** 512 random prompt tokens and 128 output tokens per request, greedy, no prompt caching. 1, 4 and 16 requests at a time, 10 rounds of each in random order.
+
+**Weights:** fp16 on both servers, and each server's own 4-bit format (GGUF Q4_K_M, and bitsandbytes in vLLM).
+
+**Order:** each server and format runs twice. The second pass runs in the opposite order, to expose drift.
+
+**Primary comparison:** output tokens per second at fp16 with 16 requests at a time, vLLM over llama.cpp. A server is **faster** only if the whole 95% interval is beyond the 2% margin in both passes. Otherwise there is **no clear difference**. Everything else is descriptive, including every 4-bit result, because there the weight format differs as well as the server.
+
+**Failures:** a request that fails counts as failed and adds no tokens. A server that can't run on the T4 is reported as that, with its error.
+
+**Expectation, stated in advance:** vLLM ahead with 16 requests at a time, and little difference or llama.cpp ahead with one.
+
+## Still to be written before its first measurement
+
+- Q3 and Q4 on a Kaggle CPU. The search space depends on which instruction sets the CPU has and on how long one run takes. A trial run that measures each setup once is used for that, and its samples are not reused.
 
 ## Changes
 
 - **2026-12-23, before any speed result:** the Colab L4 runs are dropped, and everything runs on Kaggle. Q1 therefore covers the T4 in fp16 only. The primary comparisons are unchanged.
+- **2026-12-24, before any speed result:** added the plans for K2, for the tuner on the T4, and for serving.

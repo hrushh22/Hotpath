@@ -10,7 +10,7 @@ Nothing here is copied into this repository. Licenses are re-checked when a vers
 | [llama.cpp](https://github.com/ggml-org/llama.cpp) | Inference engine the tuner builds | MIT |
 | [vLLM](https://github.com/vllm-project/vllm) | Serving comparison | Apache-2.0 |
 | [vllm-bnb-plugin](https://github.com/vllm-project/vllm-bnb-plugin) | 4-bit weights in vLLM | Apache-2.0 |
-| [bitsandbytes](https://github.com/bitsandbytes-foundation/bitsandbytes) | 4-bit weights in vLLM | MIT |
+| [bitsandbytes](https://github.com/bitsandbytes-foundation/bitsandbytes) | 4-bit weights in vLLM, and what kernel K2 is compared with | MIT |
 
 ## Models
 

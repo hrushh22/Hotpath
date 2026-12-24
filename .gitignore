@@ -16,5 +16,5 @@ __pycache__/
 *.safetensors
 *.nsys-rep
 *.ncu-rep
-# built from results/ by scripts/build_site.py
+# built from results/ by hotpath.publish
 /site/data.json

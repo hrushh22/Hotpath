@@ -32,7 +32,7 @@ strict = true
 files = ["src", "tests", "scripts"]
 
 [[tool.mypy.overrides]]
-module = ["torch.*", "transformers.*", "triton.*"]
+module = ["bitsandbytes.*", "torch.*", "transformers.*", "triton.*"]
 ignore_missing_imports = true
 follow_imports = "skip"
 

@@ -12,7 +12,7 @@ from typing import Any
 
 import numpy as np
 
-from hotpath.measure.stats import MIN_ROUNDS
+from hotpath.measure.stats import MIN_ROUNDS, Ratio
 
 Round = dict[str, Any]
 
@@ -40,6 +40,8 @@ def bootstrap(
     picks = np.random.default_rng(seed).integers(0, len(rounds), size=(resamples, len(rounds)))
     draws = np.array([statistic([rounds[i] for i in row]) for row in picks])
     draws = draws[np.isfinite(draws)]
+    if draws.size == 0:  # every request failed
+        return value, None, None
     low, high = np.quantile(draws, [0.025, 0.975])
     return value, float(low), float(high)
 
@@ -48,6 +50,23 @@ def throughput(rounds: Sequence[Round]) -> float:
     """Median over rounds of output tokens per second from successful requests."""
     rates = [sum(r["output_tokens"] for r in x["requests"] if r["ok"]) / x["wall_s"] for x in rounds]
     return float(np.median(rates))
+
+
+def throughput_ratio(contender: Sequence[Round], base: Sequence[Round], *, seed: int = 0) -> Ratio:
+    """How many times the base server's throughput the contender reaches. Above 1 means the contender is faster.
+
+    The two servers ran at different times, so their rounds are not pairs and are resampled separately.
+    """
+    if min(len(contender), len(base)) < MIN_ROUNDS:
+        raise ValueError(f"need at least {MIN_ROUNDS} rounds of each server")
+    rng = np.random.default_rng(seed)
+    rates = [np.array([throughput([x]) for x in rounds]) for rounds in (contender, base)]
+    if min(r.min() for r in rates) <= 0:
+        raise ValueError("a round without a successful request has no usable throughput")
+    draws = [np.median(r[rng.integers(0, len(r), size=(5000, len(r)))], axis=1) for r in rates]
+    low, high = np.quantile(draws[0] / draws[1], [0.025, 0.975])
+    ratio = float(np.median(rates[0]) / np.median(rates[1]))
+    return Ratio(ratio, float(low), float(high), min(len(contender), len(base)))
 
 
 def percentile(metric: str, q: float) -> Callable[[Sequence[Round]], float]:

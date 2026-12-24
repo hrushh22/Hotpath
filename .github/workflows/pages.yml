@@ -2,7 +2,7 @@ name: Pages
 on:
   push:
     branches: [main]
-    paths: [site/**, results/**, scripts/build_site.py, .github/workflows/pages.yml]
+    paths: [site/**, results/**, src/hotpath/publish.py, .github/workflows/pages.yml]
   workflow_dispatch:
 
 permissions:
@@ -23,7 +23,8 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
-      - run: python3 scripts/build_site.py
+      - uses: astral-sh/setup-uv@v7
+      - run: uv run --locked --no-dev python -m hotpath.publish site
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:

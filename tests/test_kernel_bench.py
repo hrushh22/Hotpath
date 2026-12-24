@@ -25,7 +25,7 @@ def test_summary_compares_with_both_baselines() -> None:
         {name: list(cost * rng.lognormal(0, 0.01, 30)) for name, cost in (("eager", 3), ("compile", 1), ("hotpath", 1))}
         for _ in range(3)
     ]
-    out = summarise(repeats)
+    out = summarise(repeats, ("eager", "compile"))
     assert out["vs_eager"]["verdict"] == "faster"
     assert out["vs_compile"]["verdict"] == "no clear difference"
     assert out["vs_eager"]["repeats"][0]["speedup"] == pytest.approx(3, rel=0.03)

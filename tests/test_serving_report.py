@@ -84,3 +84,13 @@ def test_fetch_checks_hashes(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) ->
     with pytest.raises(RuntimeError, match="pinned hash"):
         models.fetch("base", tmp_path / "out", hub=hub.as_uri())
     assert not (folder / "big").exists()
+
+
+def test_throughput_ratio_finds_a_known_difference() -> None:
+    slow = [make_round(2.0 + 0.01 * (i % 3)) for i in range(12)]
+    fast = [make_round(1.0 + 0.01 * (i % 2)) for i in range(10)]
+    ratio = report.throughput_ratio(fast, slow)
+    assert ratio.low <= ratio.speedup <= ratio.high
+    assert ratio.speedup == pytest.approx(2.0, rel=0.02)
+    with pytest.raises(ValueError, match="at least"):
+        report.throughput_ratio(fast[:3], slow)
