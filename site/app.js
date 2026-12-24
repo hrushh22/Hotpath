@@ -206,7 +206,7 @@ function limitPanel(box, { rows }, peak) {
 const settings = c => `${c.variant} build, micro-batch ${c.ubatch}, ${c.threads} threads, flash attention ${c.flash_attn}`;
 function tunerPanel(box, { machines, sources }) {
   box.append(el('h3', '', 'What a generic llama.cpp build costs you'));
-  const out = el('div'), all = machines.flatMap(m => m.models.map(f => ({ machine: m.name, ...f })));
+  const out = el('div'), all = machines.flatMap(m => m.models.map(f => ({ machine: m.name, weaker: m.weaker.filter(w => w.model === f.model), ...f })));
   choose(box, 'Machine and model', all.map((f, i) => [i, `${f.machine}, ${f.model.replace('.gguf', '')}`]), i => {
     const f = all[i], r = f.against_baseline, cmp = f.search_comparison; out.replaceChildren(); if (!out.isConnected) box.append(out);
     if (!f.winner || !r) { out.append(el('p', '', 'No recommendation: ' + f.problems.join('; '))); return; }
@@ -214,6 +214,10 @@ function tunerPanel(box, { machines, sources }) {
     for (const [big, small] of [[r.speedup.toFixed(2) + 'x', `tuned against the default build, ${VERDICT[f.verdict]}. 95% interval ${r.low.toFixed(2)} to ${r.high.toFixed(2)}`], [f.winner_seconds.toFixed(1) + ' s', `to read ${w.mix_prompt} tokens and write ${w.mix_gen}`], ...(cmp ? [[(100 * cmp.halving.seconds / cmp.full.seconds).toFixed(0) + '%', `of the full search's time, ${cmp.same_pick ? 'and it picked the same setup' : 'and it picked a different setup'}`]] : [])]) { const d = el('div'); d.append(el('p', 'big', big), el('span', '', small)); facts.append(d); }
     out.append(el('p', '', `Recommended: ${settings(f.winner)}.` + (f.tied.length ? ` ${f.tied.length} other setup${f.tied.length > 1 ? 's are' : ' is'} statistically tied with it.` : '')), facts, el('p', '', 'Best time of each build in the full search. Shorter is better.'));
     bars(out, f.builds.map(b => ({ label: b.config.variant + (b.config.variant === f.baseline.variant ? ' (default)' : ''), value: b.seconds, text: b.seconds.toFixed(2) + ' s', strong: b.config.variant === f.winner.variant })));
+    if (f.weaker.length) {
+      out.append(el('p', '', 'Builds with fewer CPU features, with the default settings: how many times longer than the default build they take.'));
+      bars(out, f.weaker.map(w => ({ label: w.variant, value: w.slower, text: interval([w.slower, w.low, w.high], 1) + 'x' })));
+    }
     out.append(sourceNote(sources));
   });
 }

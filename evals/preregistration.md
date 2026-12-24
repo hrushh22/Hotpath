@@ -95,11 +95,28 @@ The 2% margin is there because timing a program against itself on this GPU gave 
 
 **Expectation, stated in advance:** vLLM ahead with 16 requests at a time, and little difference or llama.cpp ahead with one.
 
-## Still to be written before its first measurement
+## Q3 and Q4 on a CPU: the tuner
 
-- Q3 and Q4 on a Kaggle CPU. The search space depends on which instruction sets the CPU has and on how long one run takes. A trial run that measures each setup once is used for that, and its samples are not reused.
+**Machines:** two separate Kaggle CPU sessions with 4 logical cores. Kaggle decides which CPU each one gets. Both are reported, whether or not the CPUs differ, and their samples are never pooled.
+
+**Trial run:** one session measured each setup once (`results/tuner/smoke_kaggle_cpu.json`). Builds without AVX took up to 178 seconds a run, against about 10 for the AVX2 build. They are left out of the search because of that. The trial's samples are not reused.
+
+**Baseline:** the `avx2` build, llama.cpp's own portable default, with its default settings (batch 2048, micro-batch 512, one thread per physical core, flash attention "auto").
+
+**Search space, per model file:** the builds `avx2`, `avx512`, `avx512vnni`, `amx` and `native`, as far as the CPU supports them. For each: micro-batch 128 and 512, one thread per physical or per logical core, and flash attention on and off.
+
+**Models:** Qwen3-1.7B in Q4_K_M and Q8_0, each searched separately.
+
+**Workload:** 256 prompt tokens and 64 generated tokens. The score is the time for both.
+
+**Primary comparisons and decision rules:** the same as on the T4, for Q3 and for Q4.
+
+**Second reference, descriptive:** the builds `portable` (every CPU feature off), `sse42` and `avx` against `avx2`, all with 2 threads and otherwise default settings, 64 prompt tokens, 16 generated tokens and 10 interleaved rounds.
+
+**Expectation, stated in advance, after seeing the trial:** on a CPU without AVX-512, `native` and `avx2` should be close, and most of the gain should come from the number of threads. With AVX-512 the build itself may matter more.
 
 ## Changes
 
 - **2026-12-23, before any speed result:** the Colab L4 runs are dropped, and everything runs on Kaggle. Q1 therefore covers the T4 in fp16 only. The primary comparisons are unchanged.
 - **2026-12-24, before any speed result:** added the plans for K2, for the tuner on the T4, and for serving.
+- **2026-12-24, before the CPU search:** added its plan, after the trial run described there.

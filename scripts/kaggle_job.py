@@ -67,7 +67,30 @@ sh("cmake", "-S", WORK + "/llama.cpp", "-B", folder, *options)
 sh("cmake", "--build", folder, "--target", "llama-server", "-j", "4")
 """
 
+# Two planned sessions, because Kaggle may give them different CPUs
+CPU_SEARCH = """
+SEARCHED, REFERENCE = ["avx2", "avx512", "avx512vnni", "amx", "native"], ["portable", "sse42", "avx"]
+sh(*cli, "build", "--work", WORK, "--variants", *SEARCHED, *REFERENCE)
+QUANTIZER = "native"
+"""
+CPU_SEARCH_RUN = """
+common = ["--work", WORK, "--model", q4, q8, "--batch", "2048", "--out", "/kaggle/working"]
+space = ["--prompt", "256", "--gen", "64", "--ubatch", "128", "512", "--mode", "both"]
+sh(*cli, "recommend", *common, *space, "--variants", *SEARCHED, "--name", "kaggle_cpu_" + SESSION)
+default = ["--prompt", "64", "--gen", "16", "--ubatch", "512", "--threads", "2", "--flash-attn", "auto"]
+name = "kaggle_cpu_" + SESSION + "_reference"
+sh(*cli, "bench", *common, *default, "--rounds", "10", "--variants", *REFERENCE, "avx2", "--name", name)
+"""
+
+
+def cpu_search(session: int) -> Job:
+    steps = SHELL + CPU_SEARCH + GGUF + f'\nSESSION = "{session}"\n' + CPU_SEARCH_RUN
+    return Job("tuner", 11.5, steps, gpu=False)
+
+
 JOBS = {
+    "tuner-cpu-1": cpu_search(1),
+    "tuner-cpu-2": cpu_search(2),
     # Kaggle's own Python, the newest PyTorch, and PyTorch 2.6, which comes with Triton 3.2: the last series that
     # listed support for the T4's generation
     "probe": Job(

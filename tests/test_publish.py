@@ -55,6 +55,12 @@ def results(tmp_path: Path) -> Path:
     done["samples"] = session.records
     machine = {"gpus": [], "cpu_model": "Synthetic CPU"}
     write(tmp_path / "tuner/cpu.json", {"machine": machine, "models_done": {"m": done}})
+    weaker = [
+        {"config": {"model": "m", "variant": v}, "prompt_s": t, "gen_s": t + 0.01 * (i % 3)}
+        for i in range(10)
+        for v, t in (("portable", 20.0), ("avx2", 2.0))
+    ]
+    write(tmp_path / "tuner/cpu_reference.json", {"machine": machine, "samples": weaker})
     write(tmp_path / "tuner/smoke.json", {"machine": machine, "samples": []})  # a trial run is not a result
     return tmp_path
 
@@ -68,6 +74,8 @@ def test_every_part_is_read_and_the_verdicts_carry_over(results: Path) -> None:
     assert k1["gb_per_s"] == pytest.approx(512 * 2048 * 8 / 1.25e-4 / 1e9, rel=0.01)
     [machine] = data["tuner"]["machines"]
     [found] = machine["models"]
+    [weaker] = machine["weaker"]
+    assert weaker["variant"] == "portable" and weaker["slower"] == pytest.approx(10, rel=0.02)
     assert found["verdict"] == "faster" and found["winner"]["variant"] == "native"
     assert [b["config"]["variant"] for b in found["builds"]] == ["native", "avx2"]
     assert found["builds"][0]["config"]["ubatch"] == 128

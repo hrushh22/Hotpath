@@ -19,7 +19,7 @@ from typing import Any
 import numpy as np
 
 from hotpath.kernels.bench import BASELINES, MARGIN, verdict
-from hotpath.measure.stats import MIN_ROUNDS, Ratio
+from hotpath.measure.stats import MIN_ROUNDS, Ratio, speedup
 from hotpath.serving import report as serving_report
 
 START, END = "<!-- results: written by `python -m hotpath.publish readme` -->", "<!-- end of results -->"
@@ -129,6 +129,25 @@ def _best_per_build(report: Mapping[str, Any]) -> list[dict[str, Any]]:
     return sorted(best.values(), key=lambda e: float(e["seconds"]))
 
 
+def _weaker_builds(path: Path) -> list[dict[str, Any]]:
+    """Builds with fewer CPU features against llama.cpp's portable default. Descriptive."""
+    report = load(path)
+    if report is None:
+        return []
+    times: dict[tuple[str, str], list[float]] = {}
+    for sample in report["samples"]:
+        if "error" not in sample:
+            key = (sample["config"]["model"], sample["config"]["variant"])
+            times.setdefault(key, []).append(sample["prompt_s"] + sample["gen_s"])
+    found = []
+    for (name, variant), seconds in times.items():
+        base = times.get((name, "avx2"), [])
+        if variant != "avx2" and len(base) == len(seconds) >= MIN_ROUNDS:
+            r = speedup(seconds, base)
+            found.append({"model": name, "variant": variant, "slower": r.speedup, "low": r.low, "high": r.high})
+    return sorted(found, key=lambda f: (f["model"], float(f["slower"])))
+
+
 def tuner(results: Path) -> dict[str, Any] | None:
     machines, sources = [], []
     for path in sorted((results / "tuner").glob("*.json")):
@@ -145,7 +164,12 @@ def tuner(results: Path) -> dict[str, Any] | None:
             kept["verdict"] = verdict([_ratio(ratio)]) if ratio else "no result"
             found.append({"model": name, **kept, "problems": done["problems"], "builds": _best_per_build(done)})
         sources.append(f"results/tuner/{path.name}")
-        machines.append({"name": gpu or machine["cpu_model"], "gpu": bool(gpu), "models": found})
+        weaker = path.with_name(f"{path.stem}_reference.json")
+        if weaker.exists():
+            sources.append(f"results/tuner/{weaker.name}")
+        # two sessions can get the same CPU, so the file name keeps them apart
+        name = gpu or f"{machine['cpu_model']}, session {path.stem[-1]}"
+        machines.append({"name": name, "gpu": bool(gpu), "models": found, "weaker": _weaker_builds(weaker)})
     return {"sources": sources, "machines": machines} if machines else None
 
 
