@@ -108,6 +108,8 @@ def test_launchers_listen_on_localhost_only_and_turn_caching_off(tmp_path: Path)
     assert "--no-enable-prefix-caching" in vllm.command
     assert vllm.command[-2:] == ["--quantization", "bitsandbytes"]
     assert vllm.command[vllm.command.index("--dtype") + 1] == "float16"
+    tuned = servers.llamacpp("s", tmp_path / "m", port=1, slots=1, context=8, tuned=["--threads", "16"])
+    assert tuned.command[-2:] == ["--threads", "16"] and "--threads" not in llama.command
 
 
 def test_command_line_run_and_summary(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
@@ -120,9 +122,11 @@ def test_command_line_run_and_summary(tmp_path: Path, capsys: pytest.CaptureFixt
     cli.main(
         ["run", "llamacpp", "--binary", str(binary), "--model", str(model), "--format", "q4", "--out", str(out),
          "--log", str(tmp_path / "log"), "--prompt-tokens", "8", "--output-tokens", "4", "--rounds", "2",
-         "--levels", "1,2", "--requests", "2,2", "--start-timeout", "30"]
+         "--levels", "1,2", "--requests", "2,2", "--start-timeout", "30", "--threads", "3",
+         "--ubatch", "128", "--flash-attn", "on"]
     )  # fmt: skip
     saved = json.loads(out.read_text())
+    assert saved["server"]["command"][-6:] == ["--threads", "3", "--ubatch-size", "128", "--flash-attn", "on"]
     assert saved["complete"] and saved["server"]["model"]["files"][0]["name"] == "model.gguf"
     capsys.readouterr()
     cli.main(["summary", str(out)])

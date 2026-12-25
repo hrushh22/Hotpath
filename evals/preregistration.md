@@ -115,8 +115,29 @@ The 2% margin is there because timing a program against itself on this GPU gave 
 
 **Expectation, stated in advance, after seeing the trial:** on a CPU without AVX-512, `native` and `avx2` should be close, and most of the gain should come from the number of threads. With AVX-512 the build itself may matter more.
 
+## Q3 and Q4 on a larger CPU server
+
+**Machine:** a borrowed server with two Intel Xeon Gold 6142 CPUs: 32 cores, 64 threads, AVX-512 without VNNI, no GPU.
+
+**Search:** as on the Kaggle CPUs, with 16, 32 and 64 threads. That makes 36 setups per model file. The baseline is again the `avx2` build with default settings, so 32 threads. The whole search runs twice with different seeds. The runs are reported separately and their samples are never pooled.
+
+**Primary comparisons and decision rules:** as before, for Q3 and for Q4. A gain counts for this machine only if both runs agree.
+
+**Second reference, descriptive:** as before, with 32 threads.
+
+**Larger model:** Qwen3-8B in Q4_K_M and Q8_0, official files, the same 36 setups, quick search only. It answers Q3 for that model and says nothing about Q4.
+
+**One CPU or both:** the `avx2` build with default settings, 16 and 32 threads, all four model files, 10 interleaved rounds. Threads and memory are either left to the operating system, kept on one CPU, or have their memory spread over both. The model is read into memory for every run, because a mapped file stays where an earlier run put it. Primary comparison, per model file: 16 threads kept on one CPU against 32 threads left to the operating system, with the same 2% margin. The rest is descriptive.
+
+**Several requests at once:** llama.cpp server with Qwen3-1.7B Q4_K_M, 256 random prompt tokens and 64 output tokens per request, 1, 4 and 16 requests at a time, 10 rounds. The default server (`avx2` build, no tuning flags) is compared with the first search's pick (its build, threads, micro-batch and flash attention). Each runs twice, the second time in the opposite order. Primary comparison: output tokens per second with 16 requests at a time. A difference counts only if the whole interval is beyond the 2% margin in both passes.
+
+**Limit:** in the searches the model file is mapped, as llama.cpp does by default, so which CPU's memory holds it is left to chance. The placement test shows how much that can matter.
+
+**Expectation, stated in advance:** AVX-512 helps with reading the prompt and does little for writing, which is limited by memory speed. 64 threads are no better than 32. For the small model, one CPU may be as fast as two. Settings tuned for one request may not be the best for 16.
+
 ## Changes
 
 - **2026-12-23, before any speed result:** the Colab L4 runs are dropped, and everything runs on Kaggle. Q1 therefore covers the T4 in fp16 only. The primary comparisons are unchanged.
 - **2026-12-24, before any speed result:** added the plans for K2, for the tuner on the T4, and for serving.
 - **2026-12-24, before the CPU search:** added its plan, after the trial run described there.
+- **2026-12-24, before any run on it:** added the plan for the larger CPU server.

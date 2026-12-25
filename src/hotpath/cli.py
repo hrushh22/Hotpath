@@ -18,7 +18,7 @@ from typing import Any
 
 from hotpath.measure import manifest
 from hotpath.tuner import build, search, variants
-from hotpath.tuner.bench import Config, LlamaBench, Session, make_configs
+from hotpath.tuner.bench import PLACEMENTS, Config, LlamaBench, Session, make_configs
 from hotpath.tuner.detect import detect
 
 
@@ -65,6 +65,7 @@ def parser() -> argparse.ArgumentParser:
 
     bench = commands.add_parser("bench", parents=[shared, factors], help="time every configuration")
     bench.add_argument("--rounds", type=_positive, default=10)
+    bench.add_argument("--placement", nargs="+", choices=list(PLACEMENTS), default=[""], help="needs numactl")
 
     best = commands.add_parser("recommend", parents=[shared, factors], help="search for the fastest configuration")
     best.add_argument("--mode", choices=["halving", "full", "both"], default="halving")
@@ -164,6 +165,7 @@ def _configs(args: argparse.Namespace, cuda: dict[str, bool], model: str, thread
         threads=threads,
         flash_attn=args.flash_attn,
         gpu_layers=args.gpu_layers,
+        placements=getattr(args, "placement", ("",)),
     )
     if not found:
         raise UsageError("no configurations: every --ubatch is larger than every --batch")

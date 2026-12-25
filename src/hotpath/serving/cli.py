@@ -39,6 +39,9 @@ def _parser() -> argparse.ArgumentParser:
     run.add_argument("--model", type=Path, required=True, help="GGUF file, or model directory for vLLM")
     run.add_argument("--format", choices=list(VLLM_QUANTIZATION), required=True, help="which weights --model holds")
     run.add_argument("--binary", help="llama-server or vllm (default: found on PATH)")
+    run.add_argument("--threads", type=int, help="llama.cpp only (default: the server decides)")
+    run.add_argument("--ubatch", type=int, help="llama.cpp only (default: the server decides)")
+    run.add_argument("--flash-attn", choices=["on", "off", "auto"], help="llama.cpp only (default: the server decides)")
     run.add_argument("--out", type=Path, required=True)
     run.add_argument("--log", type=Path, help="server log (default: under runs/serving)")
     run.add_argument("--port", type=int, default=0, help="0 picks a free port")
@@ -64,6 +67,10 @@ def _run(args: argparse.Namespace) -> None:
     workload = Workload(args.prompt_tokens, args.output_tokens, args.rounds, args.levels, args.requests, args.seed)
     context = workload.prompt_tokens + workload.output_tokens + 8
     port = args.port or servers.free_port()
+    options = {"--threads": args.threads, "--ubatch-size": args.ubatch, "--flash-attn": args.flash_attn}
+    tuned = [part for flag, value in options.items() if value is not None for part in (flag, str(value))]
+    if tuned and args.server != "llamacpp":
+        sys.exit("--threads, --ubatch and --flash-attn are for llama.cpp")
     if args.server == "llamacpp":
         spec = servers.llamacpp(
             args.binary or "llama-server",
@@ -72,6 +79,7 @@ def _run(args: argparse.Namespace) -> None:
             slots=max(workload.levels),
             context=context,
             seed=workload.seed,
+            tuned=tuned,
         )
     else:
         quantization = VLLM_QUANTIZATION[args.format]

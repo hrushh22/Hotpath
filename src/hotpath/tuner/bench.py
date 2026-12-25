@@ -20,6 +20,13 @@ import numpy as np
 
 from hotpath.tuner.variants import LLAMA_COMMIT
 
+# Where threads and memory go on a machine with several CPUs. "any" leaves it to the operating system. These runs read
+# the model into memory instead of mapping the file, because a mapped file stays where an earlier run put it.
+PLACEMENTS: dict[str, tuple[str, ...]] = {
+    "any": (),
+    "one-cpu": ("numactl", "--cpunodebind=0", "--membind=0"),
+    "interleave": ("numactl", "--interleave=all"),
+}
 OOM_SIGNS = ("out of memory", "failed to allocate", "unable to allocate", "bad_alloc", "cudamalloc failed")
 
 
@@ -32,12 +39,13 @@ class Config:
     threads: int = 4
     flash_attn: str = "auto"
     gpu_layers: int = 0
+    placement: str = ""  # a key of PLACEMENTS, or empty for a plain run
 
     @property
     def label(self) -> str:
         return (
             f"{self.variant} {self.model} b={self.batch} ub={self.ubatch} t={self.threads} "
-            f"fa={self.flash_attn} ngl={self.gpu_layers}"
+            f"fa={self.flash_attn} ngl={self.gpu_layers}" + (f" on={self.placement}" if self.placement else "")
         )
 
 
@@ -68,14 +76,17 @@ def make_configs(
     threads: Sequence[int],
     flash_attn: Sequence[str],
     gpu_layers: Sequence[int],
+    placements: Sequence[str] = ("",),
 ) -> list[Config]:
     """All combinations. `variants` maps each name to whether it uses CUDA."""
     found: dict[Config, None] = {}
     for variant, cuda in variants.items():
         layers = gpu_layers if cuda else (0,)
-        for batch, ubatch, t, fa, ngl in itertools.product(batches, ubatches, threads, flash_attn, layers):
+        for batch, ubatch, t, fa, ngl, place in itertools.product(
+            batches, ubatches, threads, flash_attn, layers, placements
+        ):
             if ubatch <= batch:  # llama.cpp would cut ubatch down to batch, giving a duplicate
-                found[Config(variant, model, batch, ubatch, t, fa, ngl)] = None
+                found[Config(variant, model, batch, ubatch, t, fa, ngl, place)] = None
     return list(found)
 
 
@@ -111,11 +122,13 @@ class LlamaBench:
 
     def command(self, config: Config) -> list[str]:
         return [
+            *(PLACEMENTS[config.placement] if config.placement else ()),
             str(self.binaries[config.variant]),
             *("-m", str(self.models[config.model])),
             *("-p", str(self.n_prompt), "-n", str(self.n_gen), "-r", str(self.reps)),
             *("-b", str(config.batch), "-ub", str(config.ubatch), "-t", str(config.threads)),
             *("-fa", config.flash_attn, "-ngl", str(config.gpu_layers), "-o", "json"),
+            *(("-lm", "none") if config.placement else ()),
         ]
 
     def __call__(self, config: Config) -> Sample:

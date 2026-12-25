@@ -119,3 +119,16 @@ def test_rounds_are_interleaved_and_a_failed_config_is_not_retried() -> None:
     assert session.failures()[0]["reason"] == "crash: synthetic"
     assert len(session.records) == 61
     json.dumps(session.records)
+
+
+def test_placement_runs_through_numactl_and_does_not_map_the_file(tmp_path: Path) -> None:
+    bench = fake_binary(tmp_path, "")
+    options = {"batches": [2048], "ubatches": [512], "threads": [16, 32], "flash_attn": ["auto"], "gpu_layers": [-1]}
+    plain = make_configs({"portable": False}, "m.gguf", **options)  # type: ignore[arg-type]
+    placed = make_configs({"portable": False}, "m.gguf", **options, placements=["any", "one-cpu"])  # type: ignore[arg-type]
+    assert len(plain) == 2 and len(placed) == 4
+    assert "-lm" not in bench.command(plain[0]) and "on=" not in plain[0].label
+    commands = {c.placement: bench.command(c) for c in placed}
+    assert commands["one-cpu"][:3] == ["numactl", "--cpunodebind=0", "--membind=0"]
+    assert commands["any"][0] == commands["one-cpu"][3]
+    assert all(c[-2:] == ["-lm", "none"] for c in commands.values())

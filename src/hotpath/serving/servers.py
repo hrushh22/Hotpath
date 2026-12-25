@@ -13,7 +13,7 @@ import subprocess
 import time
 import urllib.error
 import urllib.request
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 from types import TracebackType
@@ -45,8 +45,13 @@ def free_port() -> int:
         return int(s.getsockname()[1])
 
 
-def llamacpp(binary: str, model: Path, *, port: int, slots: int, context: int, seed: int = 0) -> Spec:
-    """`context` is what one request needs. The server splits --ctx-size evenly between its slots."""
+def llamacpp(
+    binary: str, model: Path, *, port: int, slots: int, context: int, seed: int = 0, tuned: Sequence[str] = ()
+) -> Spec:
+    """`context` is what one request needs. The server splits --ctx-size evenly between its slots.
+
+    `tuned` holds extra flags. Without any, the server picks its own thread count and batch sizes.
+    """
     command = [
         binary,
         "--model", str(model),
@@ -63,6 +68,7 @@ def llamacpp(binary: str, model: Path, *, port: int, slots: int, context: int, s
         "--cache-ram", "0",
         "--seed", str(seed),
         "--no-ui",
+        *tuned,
     ]  # fmt: skip
     return Spec(
         "llama.cpp",
