@@ -31,6 +31,8 @@ It also compares two ways to serve the same model, llama.cpp server and vLLM.
 | Quick search against full search, Qwen3-1.7B-Q4_K_M on Intel Xeon Gold 6142 2.60 GHz | **near-best** | both searches picked the same setup |
 | Best llama.cpp setup against the default, Qwen3-1.7B-Q8_0 on Intel Xeon Gold 6142 2.60 GHz (same build, so the settings alone) | **faster** | 1.24x, 1.07x [1.06, 1.25] |
 | Quick search against full search, Qwen3-1.7B-Q8_0 on Intel Xeon Gold 6142 2.60 GHz | **near-best** | both searches picked the same setup |
+| Best llama.cpp setup against the default, Qwen3-8B-Q4_K_M on Intel Xeon Gold 6142 2.60 GHz | **faster** | 1.24x [1.24, 1.25] |
+| Best llama.cpp setup against the default, Qwen3-8B-Q8_0 on Intel Xeon Gold 6142 2.60 GHz | **faster** | 1.08x [1.07, 1.08] |
 
 Above 1x means faster. A result only counts as a difference beyond 2%, in every run.
 
@@ -61,12 +63,12 @@ uv run hotpath recommend --model model.gguf       # search, then measure the win
 
 You need git, CMake and a C++ compiler. The result names the winner, its speedup over the default build with a 95% interval, and every setup that is statistically tied with it.
 
-The search ran on three CPUs with a 4-bit and an 8-bit Qwen3-1.7B: two small Kaggle machines (AMD EPYC 7B12 and Intel Xeon 2.20 GHz, 4 threads each) and a server with two Intel Xeon Gold 6142 CPUs (64 threads, with AVX-512).
+The search ran on three CPUs with a 4-bit and an 8-bit Qwen3-1.7B: two small Kaggle machines (AMD EPYC 7B12 and Intel Xeon 2.20 GHz, 4 threads each) and a server with two Intel Xeon Gold 6142 CPUs (64 threads, with AVX-512). The server also ran the larger Qwen3-8B, once.
 
-- **Threads mattered, the build didn't.** Every winner used llama.cpp's default AVX2 build, and all of the gain came from the number of threads.
-- **No thread count is right everywhere.** The small machines were fastest with every thread. The server wanted all 64 for the 4-bit model but only 16 for the 8-bit one.
-- **AVX-512 didn't pay off.** With 16 or 32 threads on the server it read prompts up to 1.22x as fast, but took up to 9% longer to write. With the best settings for each, that build was 1% to 5% slower overall.
-- **Compiling for the exact CPU (`native`) never won.** With the best settings for each, it took 0% to 5% longer than the default build.
+- **Threads mattered most.** For the 1.7B model every winner used llama.cpp's default AVX2 build, so all of the gain came from the number of threads.
+- **No thread count is right everywhere.** The small machines were fastest with every thread. The server wanted all 64 for three of its four model files, but only 16 for the 8-bit 1.7B model.
+- **Compiling for the exact CPU (`native`) paid off only with the larger model.** On the 4-bit 8B model it was 1.06x as fast as the default build with the same settings, out of 1.24x in total. On the 8-bit 8B model the build's share was under 2%, too small to count. On the 1.7B model `native` took 0% to 5% longer.
+- **AVX-512 is a trade.** On the 1.7B model, with 16 or 32 threads, it read prompts up to 1.22x as fast but took up to 9% longer to write. So it helps most when reading takes a large share of the time.
 - **A build without modern CPU features is very slow.** With every feature off, the 4-bit model took 7 to 22 times as long and the 8-bit model 2 to 4 times.
 - **The quick search took 30% to 37% of the full search's time** and its picks were as good.
 - **One gain isn't stable.** For the 8-bit model on the server, the best setup took about the same time in both runs, but the defaults didn't. So the speedup was 1.24x in one run and 1.07x in the other.
@@ -86,7 +88,7 @@ The GPU work and two of the CPUs are free Kaggle machines, so the kernel results
 - **Triton 3.2 can't compile bf16 on the T4.** That is the last series that listed support for this generation. Versions 3.6 and 3.9 work, although the T4 isn't on their list ([decision 3](decisions.md)).
 - **Kaggle refused a job and the script kept waiting for it.** Kaggle's command line reports success even when the weekly GPU quota is used up. The runner now reads the message and stops.
 - **The tuner first compared itself with too weak a build.** With every CPU feature off, almost anything looks fast. The baseline is now llama.cpp's own portable default ([decision 4](decisions.md)).
-- **Two predictions about the server were wrong.** We expected AVX-512 to help and 64 threads to be no better than 32. AVX-512 lost overall, and the 4-bit model was fastest with 64 threads.
+- **Two predictions about the server were off.** We expected 64 threads to be no better than 32, but 64 won for three of four model files. We also expected AVX-512 to help. The build with only AVX-512 added never won, although `native`, which includes it, won on the 8B model.
 
 ## Reproduce it
 
