@@ -1,0 +1,3 @@
+# Published SHA-1 and SHA-256 hashes of public model files, not secrets. Each line is one exact finding.
+8b010213db2a2423d3984356ab69dd54c02ecc33:src/hotpath/serving/models.py:generic-api-key:28
+8b010213db2a2423d3984356ab69dd54c02ecc33:src/hotpath/serving/models.py:generic-api-key:29
