@@ -200,7 +200,7 @@ def placement(results: Path) -> dict[str, Any] | None:
             arm = (config["placement"], config["threads"])
             arms.setdefault(config["model"], {}).setdefault(arm, []).append(sample)
     models = []
-    for name, found in arms.items():
+    for name, found in sorted(arms.items()):
         totals = {arm: [s["prompt_s"] + s["gen_s"] for s in samples] for arm, samples in found.items()}
         shown: list[dict[str, Any]] = [
             {

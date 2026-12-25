@@ -33,6 +33,10 @@ It also compares two ways to serve the same model, llama.cpp server and vLLM.
 | Quick search against full search, Qwen3-1.7B-Q8_0 on Intel Xeon Gold 6142 2.60 GHz | **near-best** | both searches picked the same setup |
 | Best llama.cpp setup against the default, Qwen3-8B-Q4_K_M on Intel Xeon Gold 6142 2.60 GHz | **faster** | 1.24x [1.24, 1.25] |
 | Best llama.cpp setup against the default, Qwen3-8B-Q8_0 on Intel Xeon Gold 6142 2.60 GHz | **faster** | 1.08x [1.07, 1.08] |
+| One CPU against both, Qwen3-1.7B-Q4_K_M on Intel Xeon Gold 6142 2.60 GHz | **faster** | 1.17x [1.16, 1.18] |
+| One CPU against both, Qwen3-1.7B-Q8_0 on Intel Xeon Gold 6142 2.60 GHz | **faster** | 1.40x [1.39, 1.41] |
+| One CPU against both, Qwen3-8B-Q4_K_M on Intel Xeon Gold 6142 2.60 GHz | **no clear difference** | 1.03x [1.01, 1.04] |
+| One CPU against both, Qwen3-8B-Q8_0 on Intel Xeon Gold 6142 2.60 GHz | **faster** | 1.13x [1.12, 1.18] |
 
 Above 1x means faster. A result only counts as a difference beyond 2%, in every run.
 
@@ -69,9 +73,10 @@ The search ran on three CPUs with a 4-bit and an 8-bit Qwen3-1.7B: two small Kag
 - **No thread count is right everywhere.** The small machines were fastest with every thread. The server wanted all 64 for three of its four model files, but only 16 for the 8-bit 1.7B model.
 - **Compiling for the exact CPU (`native`) paid off only with the larger model.** On the 4-bit 8B model it was 1.06x as fast as the default build with the same settings, out of 1.24x in total. On the 8-bit 8B model the build's share was under 2%, too small to count. On the 1.7B model `native` took 0% to 5% longer.
 - **AVX-512 is a trade.** On the 1.7B model, with 16 or 32 threads, it read prompts up to 1.22x as fast but took up to 9% longer to write. So it helps most when reading takes a large share of the time.
+- **On the two-CPU server, one CPU often beat both.** 16 threads kept on one CPU were 1.13x to 1.40x as fast as 32 threads left to the system for three of four model files, with no clear difference for the fourth. Writing gets faster when the threads and the model share one CPU's memory. Reading the 8B prompt still went faster with both. The tuner doesn't search over this yet.
 - **A build without modern CPU features is very slow.** With every feature off, the 4-bit model took 7 to 22 times as long and the 8-bit model 2 to 4 times.
 - **The quick search took 30% to 37% of the full search's time** and its picks were as good.
-- **One gain isn't stable.** For the 8-bit model on the server, the best setup took about the same time in both runs, but the defaults didn't. So the speedup was 1.24x in one run and 1.07x in the other.
+- **One gain isn't stable.** For the 8-bit model on the server, the best setup took about the same time in both runs, but the defaults didn't. So the speedup was 1.24x in one run and 1.07x in the other. Runs kept on one CPU barely varied, so where the system puts threads and memory is a likely cause, but we didn't test that directly.
 
 ## How it is measured
 
