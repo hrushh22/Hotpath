@@ -211,20 +211,43 @@ const gain = f => f.winner.variant === f.baseline.variant
     : 'The build and the settings both changed, and the split between them was not measured.';
 function tunerPanel(box, { machines, sources }) {
   box.append(el('h3', '', 'What tuning llama.cpp is worth on each machine'));
-  const out = el('div'), all = machines.flatMap(m => m.models.map(f => ({ machine: m.name, weaker: m.weaker.filter(w => w.model === f.model), ...f })));
-  choose(box, 'Machine and model', all.map((f, i) => [i, `${f.machine}, ${f.model.replace('.gguf', '')}`]), i => {
-    const f = all[i], r = f.against_baseline, cmp = f.search_comparison; out.replaceChildren(); if (!out.isConnected) box.append(out);
+  const many = m => machines.filter(o => o.name === m.name && o.plan === m.plan).length > 1;
+  const names = [...new Set(machines.map(m => m.name))], groups = names.map(n => [n, machines.filter(m => m.name === n)]);
+  const picker = el('div'), models = el('div'), out = el('div'); let group;
+  box.append(picker);
+  const paint = i => {
+    const f = group[i], r = f.against_baseline, cmp = f.search_comparison; out.replaceChildren();
     if (!f.winner || !r) { out.append(el('p', '', 'No recommendation: ' + f.problems.join('; '))); return; }
     const facts = el('div', 'answers'), w = f.workload;
     for (const [big, small] of [[r.speedup.toFixed(2) + 'x', `the speed of the default build and settings, ${VERDICT[f.verdict]}. 95% interval ${r.low.toFixed(2)} to ${r.high.toFixed(2)}`], [f.winner_seconds.toFixed(1) + ' s', `to read ${w.mix_prompt} tokens and write ${w.mix_gen}`], ...(cmp ? [[(100 * cmp.halving.seconds / cmp.full.seconds).toFixed(0) + '%', `of the full search's time, ${cmp.same_pick ? 'and it picked the same setup' : 'and it picked a different setup'}`]] : [])]) { const d = el('div'); d.append(el('p', 'big', big), el('span', '', small)); facts.append(d); }
-    out.append(el('p', '', `Recommended: ${settings(f.winner)}.` + (f.tied.length ? ` ${f.tied.length} other setup${f.tied.length > 1 ? 's are' : ' is'} statistically tied with it.` : '')), facts, el('p', '', gain(f)), el('p', '', 'Best time of each build in the full search. Shorter is better.'));
+    out.append(el('p', '', `Recommended: ${settings(f.winner)}.` + (f.tied.length ? ` ${f.tied.length} other setup${f.tied.length > 1 ? 's are' : ' is'} statistically tied with it.` : '')), facts, el('p', '', gain(f)));
+    if (f.builds.length) out.append(el('p', '', 'Best time of each build in the full search. Shorter is better.'));
     bars(out, f.builds.map(b => ({ label: b.config.variant + (b.config.variant === f.baseline.variant ? ' (default)' : ''), value: b.seconds, text: b.seconds.toFixed(2) + ' s', strong: b.config.variant === f.winner.variant })));
     if (f.weaker.length) {
       out.append(el('p', 'next', 'Builds with fewer CPU features, with the default settings: how many times longer than the default build they take.'));
       bars(out, f.weaker.map(w => ({ label: w.variant, value: w.slower, text: interval([w.slower, w.low, w.high], 1) + 'x' })));
     }
     out.append(sourceNote(sources));
+  };
+  choose(picker, 'Machine', groups.map(([name], i) => [i, name]), i => {
+    group = groups[i][1].flatMap(m => m.models.map(f => ({ run: many(m) ? `, run ${m.repeat}` : '', weaker: m.weaker.filter(w => w.model === f.model), ...f })));
+    models.replaceChildren(); choose(models, 'Model', group.map((f, j) => [j, f.model.replace('.gguf', '') + f.run]), paint);
   });
+  box.append(models, out);
+}
+
+const PLACES = { any: 'left to the system', 'one-cpu': 'kept on one CPU', interleave: 'memory spread over both' };
+function placementPanel(box, { machine, models, prompt, gen, sources }) {
+  box.append(el('h3', '', 'One CPU or both?'), el('p', '', `The ${machine} server has two CPUs, each with 16 cores and its own memory. Using both adds cores, but data then has to cross between them.`));
+  const out = el('div');
+  choose(box, 'Model on the server', models.map((m, i) => [i, m.model.replace('.gguf', '')]), i => {
+    const m = models[i], r = m.repeats[0]; out.replaceChildren();
+    if (r) out.append(el('p', '', `Main test: 16 threads kept on one CPU run at ${r.speedup.toFixed(2)}x [${r.low.toFixed(2)}, ${r.high.toFixed(2)}] the speed of 32 threads left to the system. ${VERDICT[m.verdict]}.`));
+    out.append(el('p', '', `Seconds to read ${prompt} tokens and write ${gen}. Shorter is better.`));
+    bars(out, m.arms.map((a, j) => ({ label: `${a.threads} threads, ${PLACES[a.placement]}`, value: a.seconds, text: a.seconds.toFixed(2) + ' s', strong: !j })));
+    out.append(sourceNote(sources));
+  });
+  box.append(out);
 }
 
 const METRICS = { throughput: ['Tokens per second', 'Higher is better.', 0], ttft_p50: ['First token, typical', 'Milliseconds until the first token, median. Lower is better.', 0], ttft_p95: ['First token, slowest 5%', 'Milliseconds until the first token, 95th percentile. Lower is better.', 0], latency_p50: ['Full answer, typical', 'Seconds for a whole answer, median. Lower is better.', 2], latency_p95: ['Full answer, slowest 5%', 'Seconds for a whole answer, 95th percentile. Lower is better.', 2] };
@@ -249,12 +272,30 @@ function servingPanel(box, { runs, primary, sources }) {
   box.append(out);
 }
 
+function servingCpuPanel(box, { runs, primary, sources }) {
+  box.append(el('h3', '', 'Several people asking at once, on a CPU'), el('p', '', 'llama.cpp server with its defaults, and with the setup the tuner picked for a single request.'));
+  if (primary) box.append(el('p', '', primary.repeats.length ? `Main test, 16 requests at a time: the tuned server reaches ${primary.repeats.map(r => r.speedup.toFixed(2) + 'x').join(' and ')} the default's throughput in the two passes. ${VERDICT[primary.verdict]}.` : `Main test, 16 requests at a time: ${primary.verdict}.`));
+  const out = el('div');
+  choose(box, 'Measure on the CPU', Object.entries(METRICS).map(([k, v]) => [k, v[0]]), metric => {
+    out.replaceChildren(el('p', '', METRICS[metric][1]));
+    const most = Math.max(...runs.flatMap(r => Object.values(r.levels).map(l => l[metric][0] || 0)));
+    for (const level of Object.keys(runs[0].levels)) {
+      out.append(el('h4', '', `${level} request${level > 1 ? 's' : ''} at a time`));
+      bars(out, runs.filter(r => r.levels[level][metric][0] !== null).sort((a, b) => a.setup.localeCompare(b.setup) || a.pass - b.pass).map(r => { const l = r.levels[level]; return { label: `${r.setup === 'tuned' ? 'Tuned' : 'Default'}, pass ${r.pass}`, value: l[metric][0], text: interval(l[metric], METRICS[metric][2]) + (l.failed ? `, ${l.failed} of ${l.requests} failed` : ''), strong: r.setup === 'tuned' }; }), most);
+    }
+    out.append(sourceNote(sources));
+  });
+  box.append(out);
+}
+
 const MODEL_ROWS = { 'fused, read prompt': 'K1 and K3, reading', 'fused, generate': 'K1 and K3, writing', 'w4, read prompt': 'All three, reading', 'w4, generate': 'All three, writing' };
 const launches = n => `${n} GPU launch${n === 1 ? '' : 'es'}`;
 function results(data) {
   if (data.speed) { speedPanel($('speed'), data.speed); if (data.probe) limitPanel($('speed'), data.speed, data.probe.gb_per_s); }
   if (data.model) { const box = $('model'); box.append(el('h3', '', 'Inside Qwen3-1.7B, against the original model')); ratios(box, Object.entries(data.model.summary).map(([label, v]) => ({ label: MODEL_ROWS[label], primary: label.endsWith('generate'), ...v })), data.model.sources); }
   if (data.tuner) tunerPanel($('tuner'), data.tuner);
+  if (data.placement) placementPanel($('placement'), data.placement);
+  if (data.serving_cpu) servingCpuPanel($('servingCpu'), data.serving_cpu);
   if (data.serving) servingPanel($('serving'), data.serving);
   const waiting = { speed: ['Kernel speed', 'K1 and K3 against torch.compile, and K2 against bitsandbytes, on a T4.'], model: ['Inside a real model', 'Qwen3-1.7B with the kernels swapped in, with a check that its output stays the same.'], tuner: ['Build tuner', 'How much faster the best build and settings are than the llama.cpp defaults, on each machine.'], serving: ['Serving', 'llama.cpp against vLLM with 1, 4 and 16 requests at a time.'] };
   const missing = Object.keys(waiting).filter(k => !data[k]);

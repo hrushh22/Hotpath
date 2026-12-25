@@ -72,6 +72,7 @@ One useful fix, test or benchmark for llama.cpp, vLLM, SGLang, torchao or Triton
 |---|---|---|
 | Kaggle, T4 GPU | Main GPU results, kernels, CUDA builds, serving | About 30 GPU hours a week. The account page has the exact figure. |
 | Kaggle CPU sessions | x86 builds and CPU benchmarks | The CPU model can change between sessions, so it is recorded each time. |
+| Borrowed server, two Xeon Gold 6142 CPUs | AVX-512 builds, a larger model, one CPU against both, several requests at once | One run of at most 16 hours. Added on 2026-12-24. |
 | GitHub Actions | Tests, lint and build checks | Shared machines: never used for published speed numbers. |
 | GitHub Pages | Results site | Static files only. |
 
@@ -81,7 +82,7 @@ Four facts that shape the design, checked on 2026-12-23:
 - **Triton doesn't officially support the T4.** Its README lists compute capability 8.0 and up, and the T4 is 7.5. M0 showed that the newest version still compiles and gives correct results there, so every kernel is tested on it against a float64 calculation.
 - **vLLM and the newest PyTorch don't mix.** vLLM 0.35.0 requires PyTorch 2.14.0, while PyTorch 2.16.0 uses Triton 3.9. Kernels and serving get separate environments.
 - **The T4 has no native bf16 support.** fp16 is the main data type. bf16 is tested for correctness, not for speed.
-- **Everything runs on Kaggle** (decided 2026-12-23). Kernel results therefore cover one GPU type, and the README says so.
+- **All GPU work runs on Kaggle** (decided 2026-12-23). Kernel results therefore cover one GPU type, and the README says so.
 
 ## 4. How we measure
 

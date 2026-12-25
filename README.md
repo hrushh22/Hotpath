@@ -19,14 +19,18 @@ It also compares two ways to serve the same model, llama.cpp server and vLLM.
 
 | Comparison | Result | Speedup in each run [widest 95% interval] |
 |---|---|---|
-| Best llama.cpp setup against the default, Qwen3-1.7B-Q4_K_M.gguf on AMD EPYC 7B12, session 1 (same build, so the settings alone) | **faster** | 1.18x [1.17, 1.18] |
-| Quick search against full search, Qwen3-1.7B-Q4_K_M.gguf on AMD EPYC 7B12, session 1 | **near-best** | full search's pick is 1.00x [0.99, 1.01] |
-| Best llama.cpp setup against the default, Qwen3-1.7B-Q8_0.gguf on AMD EPYC 7B12, session 1 (same build, so the settings alone) | **faster** | 1.17x [1.17, 1.18] |
-| Quick search against full search, Qwen3-1.7B-Q8_0.gguf on AMD EPYC 7B12, session 1 | **near-best** | full search's pick is 0.99x [0.99, 1.00] |
-| Best llama.cpp setup against the default, Qwen3-1.7B-Q4_K_M.gguf on Intel(R) Xeon(R) CPU @ 2.20GHz, session 2 (same build, so the settings alone) | **faster** | 1.18x [1.18, 1.18] |
-| Quick search against full search, Qwen3-1.7B-Q4_K_M.gguf on Intel(R) Xeon(R) CPU @ 2.20GHz, session 2 | **near-best** | both picked the same setup |
-| Best llama.cpp setup against the default, Qwen3-1.7B-Q8_0.gguf on Intel(R) Xeon(R) CPU @ 2.20GHz, session 2 (same build, so the settings alone) | **faster** | 1.18x [1.18, 1.19] |
-| Quick search against full search, Qwen3-1.7B-Q8_0.gguf on Intel(R) Xeon(R) CPU @ 2.20GHz, session 2 | **near-best** | both picked the same setup |
+| Best llama.cpp setup against the default, Qwen3-1.7B-Q4_K_M on AMD EPYC 7B12 (same build, so the settings alone) | **faster** | 1.18x [1.17, 1.18] |
+| Quick search against full search, Qwen3-1.7B-Q4_K_M on AMD EPYC 7B12 | **near-best** | full search's pick is 1.00x [0.99, 1.01] |
+| Best llama.cpp setup against the default, Qwen3-1.7B-Q8_0 on AMD EPYC 7B12 (same build, so the settings alone) | **faster** | 1.17x [1.17, 1.18] |
+| Quick search against full search, Qwen3-1.7B-Q8_0 on AMD EPYC 7B12 | **near-best** | full search's pick is 0.99x [0.99, 1.00] |
+| Best llama.cpp setup against the default, Qwen3-1.7B-Q4_K_M on Intel Xeon 2.20 GHz (same build, so the settings alone) | **faster** | 1.18x [1.18, 1.18] |
+| Quick search against full search, Qwen3-1.7B-Q4_K_M on Intel Xeon 2.20 GHz | **near-best** | both searches picked the same setup |
+| Best llama.cpp setup against the default, Qwen3-1.7B-Q8_0 on Intel Xeon 2.20 GHz (same build, so the settings alone) | **faster** | 1.18x [1.18, 1.19] |
+| Quick search against full search, Qwen3-1.7B-Q8_0 on Intel Xeon 2.20 GHz | **near-best** | both searches picked the same setup |
+| Best llama.cpp setup against the default, Qwen3-1.7B-Q4_K_M on Intel Xeon Gold 6142 2.60 GHz (same build, so the settings alone) | **faster** | 1.17x, 1.15x [1.14, 1.18] |
+| Quick search against full search, Qwen3-1.7B-Q4_K_M on Intel Xeon Gold 6142 2.60 GHz | **near-best** | both searches picked the same setup |
+| Best llama.cpp setup against the default, Qwen3-1.7B-Q8_0 on Intel Xeon Gold 6142 2.60 GHz (same build, so the settings alone) | **faster** | 1.24x, 1.07x [1.06, 1.25] |
+| Quick search against full search, Qwen3-1.7B-Q8_0 on Intel Xeon Gold 6142 2.60 GHz | **near-best** | both searches picked the same setup |
 
 Above 1x means faster. A result only counts as a difference beyond 2%, in every run.
 
@@ -57,12 +61,15 @@ uv run hotpath recommend --model model.gguf       # search, then measure the win
 
 You need git, CMake and a C++ compiler. The result names the winner, its speedup over the default build with a 95% interval, and every setup that is statistically tied with it.
 
-On two different Kaggle CPUs (AMD EPYC 7B12 and Intel Xeon 2.20 GHz), with a 4-bit and an 8-bit Qwen3-1.7B:
+The search ran on three CPUs with a 4-bit and an 8-bit Qwen3-1.7B: two small Kaggle machines (AMD EPYC 7B12 and Intel Xeon 2.20 GHz, 4 threads each) and a server with two Intel Xeon Gold 6142 CPUs (64 threads, with AVX-512).
 
-- **Threads mattered, the build didn't.** The best setup was 1.17x to 1.18x faster than the defaults. The gain came from using all 4 logical cores instead of the 2 physical ones.
-- **Compiling for the exact CPU (`native`) never won.** With the best settings for each, it took 0% to 5% longer than the default AVX2 build. Neither CPU has AVX-512, where the build might matter more.
-- **A build without modern CPU features is very slow.** With every feature off, the 4-bit model took 17 to 22 times as long, and the 8-bit model about 4 times.
-- **The quick search took about 37% of the full search's time** and its picks were as good.
+- **Threads mattered, the build didn't.** Every winner used llama.cpp's default AVX2 build, and all of the gain came from the number of threads.
+- **No thread count is right everywhere.** The small machines were fastest with every thread. The server wanted all 64 for the 4-bit model but only 16 for the 8-bit one.
+- **AVX-512 didn't pay off.** With 16 or 32 threads on the server it read prompts up to 1.22x as fast, but took up to 9% longer to write. With the best settings for each, that build was 1% to 5% slower overall.
+- **Compiling for the exact CPU (`native`) never won.** With the best settings for each, it took 0% to 5% longer than the default build.
+- **A build without modern CPU features is very slow.** With every feature off, the 4-bit model took 7 to 22 times as long and the 8-bit model 2 to 4 times.
+- **The quick search took 30% to 37% of the full search's time** and its picks were as good.
+- **One gain isn't stable.** For the 8-bit model on the server, the best setup took about the same time in both runs, but the defaults didn't. So the speedup was 1.24x in one run and 1.07x in the other.
 
 ## How it is measured
 
@@ -72,13 +79,14 @@ On two different Kaggle CPUs (AMD EPYC 7B12 and Intel Xeon 2.20 GHz), with a 4-b
 - A speedup inside the model only counts if the model's output is unchanged.
 - Every result file records the hardware, driver, versions and commit. CI fails if the table above doesn't match those files.
 
-Everything ran on free Kaggle machines, so the kernel results cover one GPU type, the T4.
+The GPU work and two of the CPUs are free Kaggle machines, so the kernel results cover one GPU type, the T4. The large CPU server was borrowed.
 
 ## What failed
 
 - **Triton 3.2 can't compile bf16 on the T4.** That is the last series that listed support for this generation. Versions 3.6 and 3.9 work, although the T4 isn't on their list ([decision 3](decisions.md)).
 - **Kaggle refused a job and the script kept waiting for it.** Kaggle's command line reports success even when the weekly GPU quota is used up. The runner now reads the message and stops.
 - **The tuner first compared itself with too weak a build.** With every CPU feature off, almost anything looks fast. The baseline is now llama.cpp's own portable default ([decision 4](decisions.md)).
+- **Two predictions about the server were wrong.** We expected AVX-512 to help and 64 threads to be no better than 32. AVX-512 lost overall, and the 4-bit model was fastest with 64 threads.
 
 ## Reproduce it
 
@@ -88,7 +96,9 @@ make site                                             # the demo at http://local
 uv run --group kaggle python scripts/kaggle_job.py kernel-speed --wait
 ```
 
-The last command needs a Kaggle account and `KAGGLE_API_TOKEN`. The other jobs are `kernel-tests`, `model-speed`, `tuner-gpu` and `serving`.
+On a large Linux server, `HOTPATH_COMMIT=$(git rev-parse HEAD) python3 scripts/cpu_server.py FOLDER` runs the CPU experiments and keeps everything it creates in that folder.
+
+The Kaggle command needs an account and `KAGGLE_API_TOKEN`. The other jobs are `kernel-tests`, `model-speed`, `tuner-gpu` and `serving`.
 
 More: [plan](plan.md), [decisions](decisions.md), [pre-registration](evals/preregistration.md), [third-party software](THIRD_PARTY.md).
 

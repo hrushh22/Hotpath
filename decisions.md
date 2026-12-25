@@ -43,3 +43,9 @@
 - **Choice:** random token ids as prompts, unique per request, with prompt caching off on both servers. Prompt and output lengths are then identical everywhere, and no server can reuse earlier work.
 - **Limit:** two servers can't be interleaved on one GPU, so each runs as its own block. The blocks are repeated in the opposite order to check for drift.
 - **Would change it:** a question about cache behaviour, which needs its own workload.
+
+## 9. Placement runs read the model into memory
+- **Problem:** llama.cpp maps the model file by default. On a machine with two CPUs, the mapped file stays in the memory of whichever CPU first loaded it, so pinning later runs would not move it.
+- **Options:** clear the system's file cache between runs, which needs root and affects everyone on the machine, or load the model without mapping.
+- **Choice:** load without mapping, for every contender in that test. The searches keep the default, because that is what users get.
+- **Would change it:** llama.cpp placing a mapped model on purpose.

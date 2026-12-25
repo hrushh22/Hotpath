@@ -129,3 +129,45 @@ def test_a_server_that_fails_every_request_is_reported_not_hidden(results: Path)
     assert run["levels"]["16"]["failed"] == 40 and run["levels"]["16"]["latency_p50"][0] is None
     assert data["serving"]["primary"]["verdict"].startswith("no result")
     assert "no result" in publish.readme_block(data)
+
+
+def test_repeats_on_one_machine_share_a_line_and_must_agree(results: Path) -> None:
+    source = json.loads((results / "tuner/cpu.json").read_text())
+    (results / "tuner/cpu.json").unlink()
+    (results / "tuner/cpu_reference.json").unlink()
+    write(results / "tuner/box_1.json", source)
+    write(results / "tuner/box_2.json", source)
+    line = next(x for x in publish.readme_block(publish.collect(results)).splitlines() if "against the default" in x)
+    assert "**faster**" in line and line.count("2.0") >= 2
+    source["models_done"]["m"]["against_baseline"].update(speedup=1.0, low=0.99, high=1.01)
+    write(results / "tuner/box_2.json", source)
+    lines = [x for x in publish.readme_block(publish.collect(results)).splitlines() if "against the default" in x]
+    assert len(lines) == 1 and "**no clear difference**" in lines[0]
+
+
+def test_machine_names_are_readable() -> None:
+    names = ("Intel(R) Xeon(R) Gold 6142 CPU @ 2.60GHz", "Intel(R) Xeon(R) CPU @ 2.20GHz", "AMD EPYC 7B12")
+    shown = [publish.machine_name({"gpus": [], "cpu_model": n}) for n in names]
+    assert shown == ["Intel Xeon Gold 6142 2.60 GHz", "Intel Xeon 2.20 GHz", "AMD EPYC 7B12"]
+
+
+def test_placement_and_cpu_serving(results: Path) -> None:
+    samples = [
+        {"config": {"model": "m", "placement": p, "threads": t}, "prompt_s": s, "gen_s": s + 0.001 * i}
+        for i in range(10)
+        for p, t, s in (("any", 32, 2.0), ("one-cpu", 16, 1.0), ("interleave", 32, 3.0))
+    ]
+    test = {"prompt_tokens": 256, "generated_tokens": 64}
+    machine = {"gpus": [], "cpu_model": "Synthetic CPU"}
+    write(results / "tuner/server_cpu_placement.json", {"machine": machine, "test": test, "samples": samples})
+    for number in (1, 2):
+        write(results / f"serving/cpu/serving_default_pass{number}.json", serving_file("llama.cpp", 1.0))
+        write(results / f"serving/cpu/serving_tuned_pass{number}.json", serving_file("llama.cpp", 2.0))
+    data = publish.collect(results)
+    [found] = data["placement"]["models"]
+    assert found["verdict"] == "faster" and found["repeats"][0]["speedup"] == pytest.approx(2, rel=0.01)
+    assert [a["placement"] for a in found["arms"]] == ["one-cpu", "any", "interleave"]
+    assert data["serving_cpu"]["primary"]["verdict"] == "slower"
+    assert len(data["serving"]["runs"]) == 4  # the CPU files stay out of the vLLM comparison
+    block = publish.readme_block(data)
+    assert "One CPU against both, m on Synthetic | **faster**" in block and "tuned for one request" in block

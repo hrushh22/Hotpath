@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 from collections.abc import Mapping, Sequence
 from pathlib import Path
@@ -148,6 +149,14 @@ def _weaker_builds(path: Path) -> list[dict[str, Any]]:
     return sorted(found, key=lambda f: (f["model"], float(f["slower"])))
 
 
+def machine_name(machine: Mapping[str, Any]) -> str:
+    """The GPU if there is one, else the CPU model without its trademark signs."""
+    if machine["gpus"]:
+        return str(machine["gpus"][0]["name"])
+    name = re.sub(r"\((R|TM)\)", "", str(machine["cpu_model"]))
+    return " ".join(re.sub(r"\bCPU\b|@", " ", name).replace("GHz", " GHz").split())
+
+
 def tuner(results: Path) -> dict[str, Any] | None:
     machines, sources = [], []
     for path in sorted((results / "tuner").glob("*.json")):
@@ -155,7 +164,6 @@ def tuner(results: Path) -> dict[str, Any] | None:
         if not report or not report.get("models_done"):
             continue  # a trial run, or a search that didn't finish a model
         machine = report["machine"]
-        gpu = machine["gpus"][0]["name"] if machine["gpus"] else None
         found = []
         for name, done in report["models_done"].items():
             keys = ("winner", "winner_seconds", "baseline", "against_baseline", "against_baseline_same_settings")
@@ -167,14 +175,84 @@ def tuner(results: Path) -> dict[str, Any] | None:
         weaker = path.with_name(f"{path.stem}_reference.json")
         if weaker.exists():
             sources.append(f"results/tuner/{weaker.name}")
-        # two sessions can get the same CPU, so the file name keeps them apart
-        name = gpu or f"{machine['cpu_model']}, session {path.stem[-1]}"
-        machines.append({"name": name, "gpu": bool(gpu), "models": found, "weaker": _weaker_builds(weaker)})
+        # files that differ only in their last number are repeats of one plan
+        plan, _, number = path.stem.rpartition("_")
+        repeat = int(number) if number.isdigit() else 1
+        about = {"name": machine_name(machine), "gpu": bool(machine["gpus"]), "plan": plan, "repeat": repeat}
+        machines.append({**about, "models": found, "weaker": _weaker_builds(weaker)})
     return {"sources": sources, "machines": machines} if machines else None
 
 
 def _ratio(data: Mapping[str, Any]) -> Ratio:
     return Ratio(data["speedup"], data["low"], data["high"], data["rounds"])
+
+
+def placement(results: Path) -> dict[str, Any] | None:
+    """One CPU of a two-CPU machine against both, for every model file."""
+    path = results / "tuner/server_cpu_placement.json"
+    report = load(path)
+    if report is None:
+        return None
+    arms: dict[str, dict[tuple[str, int], list[Mapping[str, Any]]]] = {}
+    for sample in report["samples"]:
+        config = sample["config"]
+        if "error" not in sample:
+            arm = (config["placement"], config["threads"])
+            arms.setdefault(config["model"], {}).setdefault(arm, []).append(sample)
+    models = []
+    for name, found in arms.items():
+        totals = {arm: [s["prompt_s"] + s["gen_s"] for s in samples] for arm, samples in found.items()}
+        shown: list[dict[str, Any]] = [
+            {
+                "placement": place,
+                "threads": threads,
+                "seconds": float(np.median(totals[place, threads])),
+                "prompt_s": float(np.median([s["prompt_s"] for s in samples])),
+                "gen_s": float(np.median([s["gen_s"] for s in samples])),
+            }
+            for (place, threads), samples in found.items()
+        ]
+        shown.sort(key=lambda a: float(a["seconds"]))
+        one, both = totals.get(("one-cpu", 16), []), totals.get(("any", 32), [])
+        entry: dict[str, Any] = {"model": name, "arms": shown, "verdict": "no result", "repeats": []}
+        if len(one) == len(both) >= MIN_ROUNDS:
+            r = speedup(both, one)
+            entry |= {"verdict": verdict([r]), "repeats": [{"speedup": r.speedup, "low": r.low, "high": r.high}]}
+        models.append(entry)
+    test = report["test"]
+    about = {
+        "machine": machine_name(report["machine"]),
+        "prompt": test["prompt_tokens"],
+        "gen": test["generated_tokens"],
+    }
+    return {"sources": [f"results/tuner/{path.name}"], **about, "models": models}
+
+
+def _levels(report: Mapping[str, Any]) -> dict[str, Any]:
+    levels: dict[str, Any] = {}
+    for level, rounds in report["levels"].items():
+        requests = [r["ok"] for x in rounds for r in x["requests"]]
+        levels[level] = {"failed": requests.count(False), "requests": len(requests)}
+        for metric, (statistic, scale) in SERVING_METRICS.items():
+            values = serving_report.bootstrap(rounds, statistic)
+            levels[level][metric] = [None if v is None or not np.isfinite(v) else v * scale for v in values]
+    return levels
+
+
+def serving_cpu(results: Path) -> dict[str, Any] | None:
+    """llama.cpp server on a CPU: its defaults against the settings the tuner picked for one request."""
+    runs: dict[tuple[str, int], dict[str, Any]] = {}
+    sources = []
+    for path in sorted((results / "serving/cpu").glob("serving_*_pass[12].json")):
+        report = load(path)
+        if report and report["complete"]:
+            runs[path.stem.split("_")[1], int(path.stem[-1])] = report
+            sources.append(f"results/serving/cpu/{path.name}")
+    if not runs:
+        return None
+    shown = [{"setup": setup, "pass": number, "levels": _levels(r)} for (setup, number), r in runs.items()]
+    pairs = [(runs.get(("tuned", n)), runs.get(("default", n))) for n in (1, 2)]
+    return {"sources": sources, "runs": shown, "primary": _primary(pairs)}
 
 
 def serving(results: Path) -> dict[str, Any] | None:
@@ -190,26 +268,18 @@ def serving(results: Path) -> dict[str, Any] | None:
         return None
     shown = []
     for (server, weights, number), report in runs.items():
-        levels: dict[str, Any] = {}
-        for level, rounds in report["levels"].items():
-            requests = [r["ok"] for x in rounds for r in x["requests"]]
-            levels[level] = {"failed": requests.count(False), "requests": len(requests)}
-            for metric, (statistic, scale) in SERVING_METRICS.items():
-                values = serving_report.bootstrap(rounds, statistic)
-                clean = [None if v is None or not np.isfinite(v) else v * scale for v in values]
-                levels[level][metric] = clean
-        shown.append({"server": server, "format": weights, "pass": number, "levels": levels})
-    return {"sources": sources, "runs": shown, "primary": serving_primary(runs)}
+        shown.append({"server": server, "format": weights, "pass": number, "levels": _levels(report)})
+    pairs = [(runs.get(("vllm", "fp16", n)), runs.get(("llama.cpp", "fp16", n))) for n in (1, 2)]
+    return {"sources": sources, "runs": shown, "primary": _primary(pairs)}
 
 
-def serving_primary(runs: Mapping[tuple[str, str, int], dict[str, Any]]) -> dict[str, Any] | None:
-    """vLLM over llama.cpp at fp16 with 16 requests at a time. Needs both passes of both servers."""
+def _primary(pairs: Sequence[tuple[dict[str, Any] | None, dict[str, Any] | None]]) -> dict[str, Any] | None:
+    """Throughput with 16 requests at a time, first over second. Needs both passes of both."""
     ratios = []
-    for number in (1, 2):
-        pair = [runs.get((server, "fp16", number)) for server in ("vllm", "llama.cpp")]
-        if pair[0] is None or pair[1] is None:
+    for first, second in pairs:
+        if first is None or second is None:
             return None
-        ours, base = (report["levels"]["16"] for report in (pair[0], pair[1]))
+        ours, base = first["levels"]["16"], second["levels"]["16"]
         if min(len(ours), len(base)) < MIN_ROUNDS:
             return None
         try:
@@ -222,6 +292,7 @@ def serving_primary(runs: Mapping[tuple[str, str, int], dict[str, Any]]) -> dict
 
 def collect(results: Path) -> dict[str, Any]:
     parts = {"probe": probe, "speed": speed, "model": model, "tuner": tuner, "serving": serving}
+    parts |= {"placement": placement, "serving_cpu": serving_cpu}
     return {name: part(results) for name, part in parts.items()}
 
 
@@ -244,6 +315,36 @@ def _kernel_lines(rows: Sequence[Mapping[str, Any]]) -> list[tuple[str, str, str
     return lines
 
 
+def _tuner_lines(machines: Sequence[Mapping[str, Any]]) -> list[tuple[str, str, str]]:
+    """One line per question. Repeats of a plan on the same machine share a line and have to agree."""
+    groups: dict[tuple[str, str, str], list[Mapping[str, Any]]] = {}
+    for machine in machines:
+        for found in machine["models"]:
+            groups.setdefault((machine["name"], machine["plan"], found["model"]), []).append(found)
+    lines = []
+    for (machine_label, _, model_name), runs in groups.items():
+        name = f"{model_name.removesuffix('.gguf')} on {machine_label}"
+        ratios = [r["against_baseline"] for r in runs]
+        question = f"Best llama.cpp setup against the default, {name}"
+        if all(r["winner"] and r["winner"]["variant"] == r["baseline"]["variant"] for r in runs):
+            question += " (same build, so the settings alone)"
+        if all(ratios):
+            lines.append((question, verdict([_ratio(r) for r in ratios]), _spread(ratios)))
+        else:
+            lines.append((question, "no result", "; ".join(p for r in runs for p in r["problems"])))
+        searches = [r["search_comparison"] for r in runs if (r["search_comparison"] or {}).get("gap")]
+        if searches:
+            gaps = [s["gap"] for s in searches]
+            near = "near-best" if all(g["high"] < 1.05 for g in gaps) else "not shown to be near-best"
+            text = "both searches picked the same setup"
+            if not all(s["same_pick"] for s in searches):
+                values = ", ".join(f"{g['full_pick_speedup_over_halving_pick']:.2f}x" for g in gaps)
+                low, high = min(g["low"] for g in gaps), max(g["high"] for g in gaps)
+                text = f"full search's pick is {values} [{low:.2f}, {high:.2f}]"
+            lines.append((f"Quick search against full search, {name}", near, text))
+    return lines
+
+
 def readme_block(data: Mapping[str, Any]) -> str:
     """The pre-registered primary comparisons, and nothing else."""
     lines: list[tuple[str, str, str]] = []
@@ -261,22 +362,7 @@ def readme_block(data: Mapping[str, Any]) -> str:
     else:
         missing.append("speed inside Qwen3-1.7B")
     if data["tuner"]:
-        for machine in data["tuner"]["machines"]:
-            for found in machine["models"]:
-                ratio, name = found["against_baseline"], f"{found['model']} on {machine['name']}"
-                spread = _spread([ratio]) if ratio else "; ".join(found["problems"])
-                question = f"Best llama.cpp setup against the default, {name}"
-                if found["winner"] and found["winner"]["variant"] == found["baseline"]["variant"]:
-                    question += " (same build, so the settings alone)"
-                lines.append((question, found["verdict"], spread))
-                gap = (found["search_comparison"] or {}).get("gap")
-                if gap:
-                    near = "near-best" if gap["high"] < 1.05 else "not shown to be near-best"
-                    text = f"full search's pick is {gap['full_pick_speedup_over_halving_pick']:.2f}x"
-                    text += f" [{gap['low']:.2f}, {gap['high']:.2f}]"
-                    if found["search_comparison"]["same_pick"]:
-                        text = "both picked the same setup"
-                    lines.append((f"Quick search against full search, {name}", near, text))
+        lines += _tuner_lines(data["tuner"]["machines"])
     else:
         missing.append("tuned against default llama.cpp")
     if data["serving"] and data["serving"]["primary"]:
@@ -285,6 +371,14 @@ def readme_block(data: Mapping[str, Any]) -> str:
         lines.append((question, outcome["verdict"], _spread(outcome["repeats"])))
     else:
         missing.append("serving comparison")
+    if data["placement"]:
+        for found in data["placement"]["models"]:
+            question = f"One CPU against both, {found['model'].removesuffix('.gguf')} on {data['placement']['machine']}"
+            lines.append((question, found["verdict"], _spread(found["repeats"])))
+    if data["serving_cpu"] and data["serving_cpu"]["primary"]:
+        outcome = data["serving_cpu"]["primary"]
+        question = "llama.cpp server on a CPU, tuned for one request against its defaults, 16 requests at a time"
+        lines.append((question, outcome["verdict"], _spread(outcome["repeats"])))
     out: list[str] = []
     if lines:
         out += ["| Comparison | Result | Speedup in each run [widest 95% interval] |", "|---|---|---|"]
