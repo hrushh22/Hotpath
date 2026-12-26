@@ -2,11 +2,12 @@
 
     python -m hotpath.kernels.bottleneck --model /tmp/models/base --out results/kernels --name bottleneck_t4
 
-Descriptive, and run after the speed results, to explain them. Three measurements:
+Descriptive, and run after the speed results, to explain them. The measurements:
 - seconds per token without a profiler
 - how much of that time passes before the last launch: when it is nearly all, the processor sets the pace
-- the GPU's busy time and launches per token, from PyTorch's profiler. The variants take turns, because the GPU changes
-  its clock speed over time. The attention kernel is the same in every variant, so it shows whether that worked.
+- the GPU's clock speed and power while each variant runs, because the GPU changes its clock by itself
+- the GPU's busy time and launches per token, from PyTorch's profiler. This comes last, because the profiler slows down
+  everything after it. The attention kernel is the same in every variant, so its time shows the effect of the clock.
 - the processor time to start each operation once, without waiting for the GPU
 """
 
@@ -14,6 +15,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import subprocess
 import time
 from collections.abc import Callable, Iterable
 from pathlib import Path
@@ -47,6 +49,34 @@ def gpu_work(events: Iterable[tuple[str, float]], tokens: int, top: int = 8) -> 
             for n in largest
         },
     }
+
+
+def median_columns(text: str) -> list[float]:
+    """Median of each column of nvidia-smi's output. The last line can be cut off when it is stopped."""
+    rows = [line.split(",") for line in text.splitlines()[:-1]]
+    return [float(np.median([float(row[i]) for row in rows])) for i in range(len(rows[0]))]
+
+
+def clock_and_power(fn: Callable[[], Any], calls: int = 6) -> dict[str, float]:
+    """What nvidia-smi reports while `fn` runs, five times a second. The first call is left out."""
+    fn()
+    query = [
+        "nvidia-smi",
+        "-i",
+        "0",
+        "--query-gpu=clocks.sm,power.draw",
+        "--format=csv,noheader,nounits",
+        "-lms",
+        "200",
+    ]
+    smi = subprocess.Popen(query, stdout=subprocess.PIPE, text=True)
+    try:
+        for _ in range(calls):
+            fn()
+    finally:
+        smi.terminate()
+    clock, power = median_columns(smi.communicate()[0])
+    return {"clock_mhz": clock, "power_w": power}
 
 
 def launch_cost(fn: Callable[[], Any]) -> float:
@@ -127,7 +157,8 @@ def main() -> None:
         launching: dict[str, list[float]] = {name: [] for name in runs}
         work: dict[str, list[dict[str, Any]]] = {name: [] for name in runs}
         order = np.random.default_rng(0)
-        for _ in range(PROFILED):
+        clocks: dict[str, list[dict[str, float]]] = {name: [] for name in runs}
+        for _ in range(ROUNDS):
             for i in order.permutation(len(runs)):
                 name = list(runs)[i]
                 torch.cuda.synchronize()
@@ -135,6 +166,14 @@ def main() -> None:
                 runs[name]()
                 launching[name].append((time.perf_counter() - start) / DECODE_STEPS * 1000)
                 torch.cuda.synchronize()
+        for _ in range(3):
+            for i in order.permutation(len(runs)):
+                name = list(runs)[i]
+                clocks[name].append(clock_and_power(runs[name]))
+        costs = launch_costs()
+        for _ in range(PROFILED):
+            for i in order.permutation(len(runs)):
+                name = list(runs)[i]
                 with profile(activities=[ProfilerActivity.CPU, ProfilerActivity.CUDA]) as prof:
                     runs[name]()
                     torch.cuda.synchronize()
@@ -146,11 +185,11 @@ def main() -> None:
             found[name] = {
                 "ms_per_token": float(np.median(times[name])) / DECODE_STEPS * 1000,
                 "launching_ms_per_token": float(np.median(launching[name])),
+                **{k: float(np.median([c[k] for c in clocks[name]])) for k in ("clock_mhz", "power_w")},
                 **middle,
                 "profiles": work[name],
             }
             print(name, json.dumps({k: v for k, v in found[name].items() if k != "profiles"}, indent=1), flush=True)
-        costs = launch_costs()
         print(json.dumps(costs, indent=1), flush=True)
     report = {"manifest": manifest.collect(), "writing": found, "launch_us": costs, "seconds": times}
     args.out.mkdir(parents=True, exist_ok=True)
