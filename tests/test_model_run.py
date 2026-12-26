@@ -40,7 +40,7 @@ def tiny(tmp_path: Path) -> Path:
 
 
 def test_every_variant_runs_and_keeps_the_output(tiny: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    calls = {"norm": 0, "gate": 0, "row": 0, "block": 0}
+    calls = {"norm": 0, "gate": 0, "one row": 0, "many rows": 0}
 
     def norm(*args: Any) -> Any:
         calls["norm"] += 1
@@ -50,8 +50,8 @@ def test_every_variant_runs_and_keeps_the_output(tiny: Path, monkeypatch: pytest
         calls["gate"] += 1
         return reference.swiglu_gate(*args)
 
-    def linear(x: Any, weight: Any, path: str) -> Any:
-        calls[path] += 1
+    def linear(x: Any, weight: Any) -> Any:
+        calls["one row" if x.numel() == x.shape[-1] else "many rows"] += 1
         return w4.reference(x, weight)
 
     monkeypatch.setattr(rmsnorm, "residual_rmsnorm", norm)

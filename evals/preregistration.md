@@ -44,7 +44,7 @@ The 2% margin is there because timing a program against itself on this GPU gave 
 **Hardware and software:** as in Q1, plus bitsandbytes 0.51.0.
 
 **Contenders:**
-- **Hotpath:** K2 with 4-bit weights and one fp16 scale for every 128 weights. One row uses the "row" path and more rows use the "block" path.
+- **Hotpath:** K2 with 4-bit weights and one fp16 scale for every 128 weights. One row uses the "row" path and more rows use the "expand" path (see Changes, 2026-12-25).
 - **bitsandbytes:** `Linear4bit` with `fp4` weights and its default settings, called the way a user would call it. It stores one fp32 scale for every 64 weights, so it reads about 9% more bytes per weight (0.5625 against 0.516).
 - **fp16:** the same matrix, not quantized, through `torch.nn.functional.linear`.
 - **Unpack:** K2's weights turned back into an fp16 matrix on every call, then multiplied.
@@ -53,7 +53,7 @@ The 2% margin is there because timing a program against itself on this GPU gave 
 
 **Primary comparison:** Hotpath against bitsandbytes with one row, which is what happens for every generated token. Everything else is descriptive.
 
-**Block sizes** are chosen before this benchmark, on a 1024 to 3072 matrix that isn't part of it (`results/kernels/tuning_t4.json`).
+**Block sizes** are chosen before this benchmark, on a 1024 to 3072 matrix that isn't part of it (`results/kernels/tuning_t4.json` and `tuning_expand_t4.json`).
 
 **Method and decision rule:** as in Q1.
 
@@ -141,3 +141,4 @@ The 2% margin is there because timing a program against itself on this GPU gave 
 - **2026-12-24, before any speed result:** added the plans for K2, for the tuner on the T4, and for serving.
 - **2026-12-24, before the CPU search:** added its plan, after the trial run described there.
 - **2026-12-24, before any run on it:** added the plan for the larger CPU server.
+- **2026-12-25, after K2's block-size run and before any speed benchmark:** K2 no longer uses its "block" path for many rows. With 256 rows its best block size took 4.79 ms, against 0.07 ms for the fp16 matrix, because Triton 3.9 does not use tensor cores on the T4. Many rows now use "expand": one pass unpacks the weights into a temporary matrix, and PyTorch multiplies by it. The primary comparison, one row, is unchanged.

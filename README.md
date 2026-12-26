@@ -52,7 +52,7 @@ Losses are listed like wins. The comparisons and the rules for calling something
 | Kernel | What it does | Compared with |
 |---|---|---|
 | K1 | Adds the residual and applies RMSNorm in one pass | `torch.compile`, PyTorch |
-| K2 | Multiplies by 4-bit weights without unpacking them to memory | bitsandbytes, fp16 weights, unpacking first |
+| K2 | Multiplies by 4-bit weights. A single row skips unpacking them to memory; many rows unpack them in one pass | bitsandbytes, fp16 weights, unpacking first |
 | K3 | Applies the SwiGLU gate in one pass | `torch.compile`, PyTorch |
 
 The [code](src/hotpath/kernels) is tested on the GPU against a float64 calculation, over odd sizes, strides and number formats.

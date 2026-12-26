@@ -3,10 +3,13 @@
 Format: symmetric, one fp16 scale per group of weights along each row. A weight is stored as an unsigned value 0-15
 and means (value - 8) * scale. Byte j of a row holds weight 2j in its low half and weight 2j + 1 in its high half.
 
-Two code paths, same result:
+Three code paths:
 - "row": one input row at a time. When a model generates text it multiplies by a single row, and then almost all the
   time goes into reading weights. Reading a quarter of the bytes is the whole gain.
-- "block": blocks of rows through tl.dot, for reading a prompt, where arithmetic dominates.
+- "expand": many rows, for reading a prompt, where arithmetic dominates. One pass unpacks the matrix into a temporary
+  one, and PyTorch multiplies by it, because its library can use the GPU's matrix units (tensor cores).
+- "block": many rows through tl.dot, without a temporary matrix. Triton 3.9 does not use tensor cores on GPUs before
+  compute capability 8.0, which makes this path far too slow on a T4. It is kept for the comparison only.
 """
 
 from __future__ import annotations
@@ -18,8 +21,9 @@ import torch
 import triton
 import triton.language as tl
 
-ROW_BLOCK = 16
-BLOCK_ROWS, BLOCK_COLS = 32, 32
+ROW_BLOCK = 64  # from results/kernels/tuning_t4.json
+BLOCK_ROWS, BLOCK_COLS = 16, 32  # from the same file
+EXPAND_GROUPS = 4
 
 
 @dataclass(frozen=True)
@@ -116,21 +120,51 @@ def _block(  # type: ignore[no-untyped-def]
     tl.store(out, total.to(out_ptr.dtype.element_ty), mask=row_mask[:, None] & out_mask[None, :])
 
 
+@triton.jit  # type: ignore[untyped-decorator]
+def _expand(  # type: ignore[no-untyped-def]
+    w_ptr, scale_ptr, out_ptr, n_groups, HALF: tl.constexpr, BLOCK: tl.constexpr
+):
+    groups = tl.program_id(0).to(tl.int64) * BLOCK + tl.arange(0, BLOCK)
+    mask = groups < n_groups
+    pairs, cols = tl.arange(0, HALF), tl.arange(0, 2 * HALF)
+    dtype = out_ptr.dtype.element_ty
+    packed = tl.load(w_ptr + groups[:, None] * HALF + pairs[None, :], mask=mask[:, None], other=0x88)
+    scale = tl.load(scale_ptr + groups, mask=mask, other=0.0).to(dtype).to(tl.float32)
+    values = tl.join((packed & 0xF).to(tl.float32) - 8.0, (packed >> 4).to(tl.float32) - 8.0)
+    weights = tl.reshape(values, (BLOCK, 2 * HALF)) * scale[:, None]
+    tl.store(out_ptr + groups[:, None] * (2 * HALF) + cols[None, :], weights.to(dtype), mask=mask[:, None])
+
+
+def expand(weight: W4, dtype: Any, block: int = EXPAND_GROUPS) -> Any:
+    """The same matrix as dequantize, written in one pass."""
+    out = torch.empty(weight.shape, dtype=dtype, device=weight.packed.device)
+    groups = weight.scale.numel()
+    _expand[(triton.cdiv(groups, block),)](
+        weight.packed, weight.scale, out, groups, HALF=weight.group // 2, BLOCK=block
+    )
+    return out
+
+
 def linear(
     x: Any,
     weight: W4,
-    path: str = "row",
+    path: str | None = None,
     *,
     row_block: int = ROW_BLOCK,
     block_rows: int = BLOCK_ROWS,
     block_cols: int = BLOCK_COLS,
+    expand_groups: int = EXPAND_GROUPS,
 ) -> Any:
-    """x @ weight.T, like torch.nn.functional.linear."""
+    """x @ weight.T, like torch.nn.functional.linear. By default one row uses "row" and more rows use "expand"."""
     n_out, width = weight.shape
     if x.shape[-1] != width:
         raise ValueError(f"input width {x.shape[-1]} does not match the weight width {width}")
-    if path not in ("row", "block"):
+    if path is None:
+        path = "row" if x.numel() == width else "expand"
+    if path not in ("row", "expand", "block"):
         raise ValueError(f"unknown path {path}")
+    if path == "expand" and x.numel():
+        return torch.nn.functional.linear(x, expand(weight, x.dtype, expand_groups))
     out = torch.empty((*x.shape[:-1], n_out), dtype=x.dtype, device=x.device)
     if out.numel() == 0:
         return out

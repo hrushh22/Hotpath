@@ -109,7 +109,7 @@ for name, version in (("torch216", "2.16.0"), ("torch26", "2.6.0")):
 python = environment("kernels", "torch==2.16.0", "pytest==9.2.0")
 tests = CODE + "/tests/test_kernels_gpu.py"
 module(python, "hotpath.gputests", "--tests", tests, "--name", "correctness_t4", check=False)
-module(python, "hotpath.kernels.tune", "--name", "tuning_t4")
+module(python, "hotpath.kernels.tune", "--only", "expand", "--name", "tuning_expand_t4")
 """,
     ),
     "kernel-speed": Job(

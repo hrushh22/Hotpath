@@ -49,3 +49,10 @@
 - **Options:** clear the system's file cache between runs, which needs root and affects everyone on the machine, or load the model without mapping.
 - **Choice:** load without mapping, for every contender in that test. The searches keep the default, because that is what users get.
 - **Would change it:** llama.cpp placing a mapped model on purpose.
+
+## 10. K2 unpacks to memory when there are many rows
+- **Problem:** the kernel that multiplied many rows directly by 4-bit weights was about 70 times slower than the fp16 matrix on the T4 (`results/kernels/tuning_t4.json`). Triton 3.9 only uses tensor cores from compute capability 8.0, and the T4 is 7.5.
+- **Options:** write the multiply in CUDA C++, publish K2 as it was, or unpack in one pass and let PyTorch's library multiply.
+- **Choice:** unpack in one pass. The library already uses the T4's tensor cores, and with many rows the unpacking is shared by all of them. The slow path stays in the code, tested, for the comparison.
+- **Limit:** it needs memory for one unpacked matrix during each call.
+- **Would change it:** a GPU of compute capability 8.0 or newer, where Triton does use tensor cores.

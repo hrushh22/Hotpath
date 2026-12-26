@@ -78,8 +78,7 @@ def use_w4(model: Any, *, simulated: bool) -> Any:
             self.weight = weight
 
         def forward(self, x: Any) -> Any:
-            # one row while generating, many rows while reading the prompt
-            return linear(x, self.weight, "row" if x.numel() == x.shape[-1] else "block")
+            return linear(x, self.weight)
 
     for layer in model.model.layers:
         for parent in (layer.self_attn, layer.mlp):

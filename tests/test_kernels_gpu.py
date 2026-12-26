@@ -14,7 +14,7 @@ if not torch.cuda.is_available():
 
 from hotpath.kernels.rmsnorm import residual_rmsnorm  # noqa: E402
 from hotpath.kernels.swiglu import swiglu_gate  # noqa: E402
-from hotpath.kernels.w4 import dequantize, linear, quantize, reference  # noqa: E402
+from hotpath.kernels.w4 import dequantize, expand, linear, quantize, reference  # noqa: E402
 
 DTYPES = [torch.float32, torch.float16, torch.bfloat16]
 
@@ -112,10 +112,19 @@ def test_w4_linear(path: str, dtype: Any, group: int, rows: int, width: int, out
     assert worst <= 1, f"error is {worst:.2f} times the tolerance"
 
 
+@pytest.mark.parametrize("dtype", DTYPES)
+@pytest.mark.parametrize("group", [32, 128])
+@pytest.mark.parametrize("block", [1, 4, 16])
+@pytest.mark.parametrize(("width", "out"), [(128, 1), (256, 33), (2048, 6144)])
+def test_w4_expand_is_exactly_the_unpacked_matrix(dtype: Any, group: int, block: int, width: int, out: int) -> None:
+    weight = quantize(random(out, width, dtype=torch.float32, seed=0, scale=0.05), group)
+    assert torch.equal(expand(weight, dtype, block), dequantize(weight, dtype))
+
+
 def test_w4_linear_keeps_batch_shape_and_matches_the_reference() -> None:
     weight = quantize(random(96, 256, dtype=torch.float32, seed=0, scale=0.05))
     x = random(2, 5, 256, dtype=torch.float32, seed=1)
-    for path in ("row", "block"):
+    for path in (None, "row", "expand", "block"):
         out = linear(x, weight, path)
         assert out.shape == (2, 5, 96)
         assert torch.allclose(out, reference(x, weight), rtol=1e-3, atol=1e-4)

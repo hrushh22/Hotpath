@@ -55,12 +55,11 @@ def w4_contenders(x: Any, dense: Any) -> dict[str, Callable[[], Any]]:
     theirs.load_state_dict({"weight": dense.float().cpu()})
     theirs = theirs.cuda()  # this is where bitsandbytes packs the weights
     fp16 = dense.to(x.dtype)
-    path = "row" if x.numel() == x.shape[-1] else "block"
     return {
         "bitsandbytes": lambda: theirs(x),
         "fp16": lambda: torch.nn.functional.linear(x, fp16),
         "unpack": lambda: w4.reference(x, ours),
-        "hotpath": lambda: w4.linear(x, ours, path),
+        "hotpath": lambda: w4.linear(x, ours),
     }
 
 

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import ctypes
 import json
 import re
 import shutil
@@ -54,8 +55,20 @@ def fetch_source(source: Path, run: Runner = execute) -> Path:
     return source
 
 
-def configure_command(source: Path, build: Path, variant: Variant) -> list[str]:
+def driver_library(maps: Path = Path("/proc/self/maps")) -> str | None:
+    """Where the NVIDIA driver library is. Some cloud images, such as Kaggle's, keep it where CMake does not look."""
+    try:
+        ctypes.CDLL("libcuda.so.1")
+        lines = maps.read_text().splitlines()
+    except OSError:
+        return None
+    return next((line[line.index("/") :] for line in lines if "/libcuda.so" in line), None)
+
+
+def configure_command(source: Path, build: Path, variant: Variant, driver: str | None = None) -> list[str]:
     options = [f"-D{name}={value}" for name, value in variant.options.items()]
+    if variant.cuda and driver:
+        options.append(f"-DCUDA_cuda_driver_LIBRARY={driver}")
     return ["cmake", "-S", str(source), "-B", str(build), *options]
 
 
@@ -84,7 +97,7 @@ def load_record(work: Path) -> dict[str, Any]:
 def build_variant(source: Path, work: Path, variant: Variant, jobs: int, run: Runner) -> dict[str, Any]:
     build = work / "builds" / variant.name
     shutil.rmtree(build, ignore_errors=True)  # an incremental build would report a false build time
-    configure = configure_command(source, build, variant)
+    configure = configure_command(source, build, variant, driver_library() if variant.cuda else None)
     compile_ = ["cmake", "--build", str(build), "--config", "Release", "--target", "llama-bench", "-j", str(jobs)]
     entry: dict[str, Any] = {"status": "failed", "options": dict(variant.options), "jobs": jobs}
     start = time.perf_counter()

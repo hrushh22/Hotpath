@@ -133,6 +133,25 @@ def test_build_records_flags_compiler_and_failures(tmp_path: Path) -> None:
     assert built == ["native"]  # only what failed before is compiled again
 
 
+def test_the_driver_library_is_found_and_only_given_to_cuda_builds(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    maps = tmp_path / "maps"
+    maps.write_text("7f00 r-xp 0 08:01 1 /usr/lib/libc.so.6\n7f01 r-xp 0 08:01 2      /opt/nvidia/libcuda.so.580.1\n")
+    monkeypatch.setattr("ctypes.CDLL", lambda name: None)
+    assert build.driver_library(maps) == "/opt/nvidia/libcuda.so.580.1"
+    plan = by_name(variants.plan(machine()))
+    option = "-DCUDA_cuda_driver_LIBRARY=/x/libcuda.so.1"
+    assert option in build.configure_command(tmp_path, tmp_path, plan["cuda-all"], "/x/libcuda.so.1")
+    assert option not in build.configure_command(tmp_path, tmp_path, plan["avx2"], "/x/libcuda.so.1")
+
+    def missing(name: str) -> None:
+        raise OSError(name)
+
+    monkeypatch.setattr("ctypes.CDLL", missing)
+    assert build.driver_library(maps) is None
+
+
 def test_wrong_commit_is_refused(tmp_path: Path) -> None:
     with pytest.raises(build.BuildError, match="expected"):
         build.fetch_source(tmp_path / "src", FakeTools(head="0" * 40))
