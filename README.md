@@ -19,6 +19,11 @@ It also compares two ways to serve the same model, llama.cpp server and vLLM.
 
 | Comparison | Result | Speedup in each run [widest 95% interval] |
 |---|---|---|
+| K1 (residual add and RMSNorm in one kernel) against `torch.compile` | **no clear difference** | 0.99x, 1.03x, 1.00x [0.96, 1.06] |
+| K3 (SwiGLU gate in one kernel) against `torch.compile` | **no clear difference** | 1.01x, 1.01x, 1.01x [1.00, 1.01] |
+| K2 (multiply by 4-bit weights) against bitsandbytes | **faster** | 1.51x, 1.58x, 1.61x [1.50, 1.75] |
+| Qwen3-1.7B writing text with K1 and K3, against the original | **no clear difference** | 0.98x, 0.98x, 0.98x [0.96, 0.99] |
+| Qwen3-1.7B writing text with all three kernels, against the original | **slower** | 0.90x, 0.89x, 0.89x [0.88, 0.91] |
 | Best llama.cpp setup against the default, Qwen3-1.7B-Q4_K_M on AMD EPYC 7B12 (same build, so the settings alone) | **faster** | 1.18x [1.17, 1.18] |
 | Quick search against full search, Qwen3-1.7B-Q4_K_M on AMD EPYC 7B12 | **near-best** | full search's pick is 1.00x [0.99, 1.01] |
 | Best llama.cpp setup against the default, Qwen3-1.7B-Q8_0 on AMD EPYC 7B12 (same build, so the settings alone) | **faster** | 1.17x [1.17, 1.18] |
@@ -41,7 +46,7 @@ It also compares two ways to serve the same model, llama.cpp server and vLLM.
 
 Above 1x means faster. A result only counts as a difference beyond 2%, in every run.
 
-Not measured yet: kernel speed, speed inside Qwen3-1.7B, serving comparison.
+Not measured yet: serving comparison.
 
 <!-- end of results -->
 

@@ -80,7 +80,8 @@ def bytes_moved(kernel: str, rows: int, width: int) -> float:
     if kernel == "K2":
         from hotpath.kernels.bench import W4_OUT
 
-        return width * W4_OUT * (0.5 + 2 / 128) + 2 * rows * (width + W4_OUT)
+        unpacked = 0 if rows == 1 else 2 * 2 * width * W4_OUT  # many rows write the fp16 matrix and read it again
+        return width * W4_OUT * (0.5 + 2 / 128) + unpacked + 2 * rows * (width + W4_OUT)
     raise ValueError(f"unknown kernel {kernel}")
 
 
