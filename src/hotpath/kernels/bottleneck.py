@@ -4,7 +4,9 @@
 
 Descriptive, and run after the speed results, to explain them. Three measurements:
 - seconds per token without a profiler
-- the GPU's busy time and launches per token, from PyTorch's profiler
+- how much of that time passes before the last launch: when it is nearly all, the processor sets the pace
+- the GPU's busy time and launches per token, from PyTorch's profiler. The variants take turns, because the GPU changes
+  its clock speed over time. The attention kernel is the same in every variant, so it shows whether that worked.
 - the processor time to start each operation once, without waiting for the GPU
 """
 
@@ -23,6 +25,8 @@ from hotpath.kernels.model import DECODE_START, DECODE_STEPS, TEXT, fuse, share_
 from hotpath.measure import manifest
 
 ROUNDS = 10
+PROFILED = 6
+SAME_EVERYWHERE = "fmha"  # PyTorch's attention kernel
 QUEUED = 100  # few enough launches that the GPU's queue never fills up and makes the processor wait
 
 
@@ -33,8 +37,10 @@ def gpu_work(events: Iterable[tuple[str, float]], tokens: int, top: int = 8) -> 
         if not name.startswith(("Memcpy", "Memset")):
             totals.setdefault(name[:80], []).append(microseconds)
     largest = sorted(totals, key=lambda n: -sum(totals[n]))[:top]
+    same = sum(sum(times) for name, times in totals.items() if name.startswith(SAME_EVERYWHERE))
     return {
         "gpu_ms_per_token": sum(map(sum, totals.values())) / 1000 / tokens,
+        "attention_ms_per_token": same / 1000 / tokens,
         "launches_per_token": sum(map(len, totals.values())) / tokens,
         "largest": {
             n: {"ms_per_token": sum(totals[n]) / 1000 / tokens, "launches_per_token": len(totals[n]) / tokens}
@@ -118,16 +124,32 @@ def main() -> None:
             "w4": writing(fuse(use_w4(share_weights(original), simulated=False))),
         }
         times = measure(runs, CudaClock(), rounds=ROUNDS)
-        found = {}
-        for name, run in runs.items():
-            with profile(activities=[ProfilerActivity.CPU, ProfilerActivity.CUDA]) as prof:
-                run()
+        launching: dict[str, list[float]] = {name: [] for name in runs}
+        work: dict[str, list[dict[str, Any]]] = {name: [] for name in runs}
+        order = np.random.default_rng(0)
+        for _ in range(PROFILED):
+            for i in order.permutation(len(runs)):
+                name = list(runs)[i]
                 torch.cuda.synchronize()
-            events = [(e.name, e.time_range.elapsed_us()) for e in prof.events() if str(e.device_type).endswith("CUDA")]
-            work = gpu_work(events, DECODE_STEPS)
-            wall = float(np.median(times[name])) / DECODE_STEPS * 1000
-            found[name] = {"ms_per_token": wall, "gpu_share": work["gpu_ms_per_token"] / wall, **work}
-            print(name, json.dumps(found[name], indent=1), flush=True)
+                start = time.perf_counter()
+                runs[name]()
+                launching[name].append((time.perf_counter() - start) / DECODE_STEPS * 1000)
+                torch.cuda.synchronize()
+                with profile(activities=[ProfilerActivity.CPU, ProfilerActivity.CUDA]) as prof:
+                    runs[name]()
+                    torch.cuda.synchronize()
+                gpu = [e for e in prof.events() if str(e.device_type).endswith("CUDA")]
+                work[name].append(gpu_work([(e.name, e.time_range.elapsed_us()) for e in gpu], DECODE_STEPS))
+        found = {}
+        for name in runs:
+            middle = {k: float(np.median([w[k] for w in work[name]])) for k in work[name][0] if k != "largest"}
+            found[name] = {
+                "ms_per_token": float(np.median(times[name])) / DECODE_STEPS * 1000,
+                "launching_ms_per_token": float(np.median(launching[name])),
+                **middle,
+                "profiles": work[name],
+            }
+            print(name, json.dumps({k: v for k, v in found[name].items() if k != "profiles"}, indent=1), flush=True)
         costs = launch_costs()
         print(json.dumps(costs, indent=1), flush=True)
     report = {"manifest": manifest.collect(), "writing": found, "launch_us": costs, "seconds": times}
