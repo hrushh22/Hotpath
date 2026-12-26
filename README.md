@@ -68,7 +68,7 @@ K2 multiplies one row 1.5x to 1.6x as fast as bitsandbytes, yet Qwen3-1.7B write
 
 | Version | Time per token | Until the last launch | GPU busy | GPU operations | GPU clock |
 |---|---|---|---|---|---|
-| Original | 35.4 ms | 35.4 ms | 22.5 ms | 1,589 | 1515 MHz |
+| Original | 35.3 ms | 35.4 ms | 22.5 ms | 1,589 | 1515 MHz |
 | K1 and K3 | 36.4 ms | 36.3 ms | 21.8 ms | 1,337 | 1515 MHz |
 | All three, 4-bit weights | 40.0 ms | 39.7 ms | 21.3 ms | 1,337 | 1125 MHz |
 
