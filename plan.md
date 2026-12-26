@@ -1,6 +1,6 @@
 # Hotpath: plan
 
-**Status:** approved 2026-12-23. M0 in progress.
+**Status:** approved 2026-12-23. All measurements finished 2026-12-26.
 **Owner:** Hrushik Mehta
 
 Hotpath makes LLM inference faster on hardware anyone can get for free, and proves each gain with measurements. It has two parts:
@@ -56,14 +56,11 @@ The two servers use different quantization formats, so the report compares each 
 
 Qwen publishes no 4-bit or fp16 GGUF files for Qwen3-1.7B. They are made from the official weights with llama.cpp's own tools, and vLLM quantizes the same weights with bitsandbytes when it loads them.
 
-### Part 4: one upstream pull request
-
-One useful fix, test or benchmark for llama.cpp, vLLM, SGLang, torchao or Triton. It should come from a real problem found while building Hotpath. It follows that project's contribution rules in full, including its disclosure rules. Merging depends on the maintainers, so the goal is "opened and responsive", not "merged".
-
 ### Out of scope
 
 - Training or fine-tuning models.
 - Multi-GPU inference.
+- An upstream pull request. It was planned at first and dropped from this version on 2026-12-26.
 - Any code, data or results from university lab projects. Hotpath is an independent project with its own code and measurements.
 
 ## 3. Hardware and free resources
@@ -106,10 +103,9 @@ Four facts that shape the design, checked on 2026-12-23:
 | M5 | Tuner: detect, build, bench, recommend | One command gives a recommendation on a fresh machine |
 | M6 | Full search on at least two machines | Q3 and Q4 answered |
 | M7 | Serving comparison | Throughput and latency table with p50 and p95 |
-| M8 | Upstream pull request | Opened, with tests, and review comments answered |
 | M9 | Results site, README, demo GIF, "What failed" | Site works in a fresh browser and all checks are green |
 
-M2 to M4 (kernels) and M5 to M6 (tuner) don't depend on each other and can run side by side. M8 starts as soon as a real upstream problem turns up.
+M2 to M4 (kernels) and M5 to M6 (tuner) don't depend on each other and can run side by side.
 
 **GPU budget:** at most 20 Kaggle GPU hours. Going over needs a decision first.
 
@@ -151,7 +147,6 @@ Models, builds and profiler traces stay out of git.
 | Profilers are blocked on free GPUs | Use PyTorch's profiler and the bandwidth probe, and state what couldn't be measured |
 | Free machines are noisy or change between sessions | Interleaved runs, manifests, and no pooling without a check |
 | TensorRT-LLM doesn't run on a T4 | Record the attempt and compare the other two servers |
-| The upstream PR is not merged | It's outside our control. The PR and the review discussion still count. |
 
 ## 9. Done means
 
@@ -159,7 +154,6 @@ Models, builds and profiler traces stay out of git.
 - [x] All kernels pass correctness tests on the T4
 - [x] Tuned vs generic results exist for at least two machines, with confidence intervals
 - [x] At least one bottleneck is explained with profiler evidence
-- [ ] One upstream pull request is open
 - [ ] Site is live, CI is green, and README numbers match `results/`
 - [x] `decisions.md`, `THIRD_PARTY.md` and "What failed" are written
 
