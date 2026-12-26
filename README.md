@@ -131,7 +131,7 @@ Both served Qwen3-1.7B on one T4, with 512 prompt tokens and 128 output tokens p
 - **A likely reason is the GPU's age.** FlashAttention 2 needs a newer GPU than the T4, so vLLM used its Triton attention code instead. K2 showed that Triton doesn't use the T4's matrix units. We didn't test this cause directly, and a newer GPU could reverse the result.
 - **4-bit weights made vLLM slower than its own fp16,** at every load. It used bitsandbytes and llama.cpp used Q4_K_M, so the 4-bit columns compare formats as well as servers.
 
-No request failed. Both servers kept their default scheduling, and vLLM's compiler was on. When 16 requests arrived together, some waited briefly for vLLM to read their prompts. Its cache never came close to full. We didn't tune either server for this load.
+No request failed. Both servers kept their default scheduling, and vLLM's compiler was on. When 16 requests arrived together, some waited briefly for vLLM to read their prompts. Its cache never came close to full. We didn't tune either server for this load. TensorRT-LLM was in the plan as an optional third server, but we didn't try it.
 
 ## How it is measured
 
