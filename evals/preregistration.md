@@ -142,3 +142,4 @@ The 2% margin is there because timing a program against itself on this GPU gave 
 - **2026-12-24, before the CPU search:** added its plan, after the trial run described there.
 - **2026-12-24, before any run on it:** added the plan for the larger CPU server.
 - **2026-12-25, after K2's block-size run and before any speed benchmark:** K2 no longer uses its "block" path for many rows. With 256 rows its best block size took 4.79 ms, against 0.07 ms for the fp16 matrix, because Triton 3.9 does not use tensor cores on the T4. Many rows now use "expand": one pass unpacks the weights into a temporary matrix, and PyTorch multiplies by it. The primary comparison, one row, is unchanged.
+- **2026-12-25, after the kernel and full-model speed results:** added a profiling run (`hotpath.kernels.bottleneck`) to explain why K2's gain disappears inside the model. It is descriptive and changes no verdict.

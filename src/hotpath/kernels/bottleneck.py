@@ -1,0 +1,139 @@
+"""Where the time goes when Qwen3-1.7B writes text: the GPU's work, or the Python that starts it?
+
+    python -m hotpath.kernels.bottleneck --model /tmp/models/base --out results/kernels --name bottleneck_t4
+
+Descriptive, and run after the speed results, to explain them. Three measurements:
+- seconds per token without a profiler
+- the GPU's busy time and launches per token, from PyTorch's profiler
+- the processor time to start each operation once, without waiting for the GPU
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import time
+from collections.abc import Callable, Iterable
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+
+from hotpath.kernels.model import DECODE_START, DECODE_STEPS, TEXT, fuse, share_weights, use_w4
+from hotpath.measure import manifest
+
+ROUNDS = 10
+QUEUED = 100  # few enough launches that the GPU's queue never fills up and makes the processor wait
+
+
+def gpu_work(events: Iterable[tuple[str, float]], tokens: int, top: int = 8) -> dict[str, Any]:
+    """Busy time and launches per token from (kernel name, microseconds) pairs, with the largest kernels by name."""
+    totals: dict[str, list[float]] = {}
+    for name, microseconds in events:
+        if not name.startswith(("Memcpy", "Memset")):
+            totals.setdefault(name[:80], []).append(microseconds)
+    largest = sorted(totals, key=lambda n: -sum(totals[n]))[:top]
+    return {
+        "gpu_ms_per_token": sum(map(sum, totals.values())) / 1000 / tokens,
+        "launches_per_token": sum(map(len, totals.values())) / tokens,
+        "largest": {
+            n: {"ms_per_token": sum(totals[n]) / 1000 / tokens, "launches_per_token": len(totals[n]) / tokens}
+            for n in largest
+        },
+    }
+
+
+def launch_cost(fn: Callable[[], Any]) -> float:
+    """Median processor microseconds to start `fn` once."""
+    import torch
+
+    fn()
+    found = []
+    for _ in range(30):
+        torch.cuda.synchronize()
+        start = time.perf_counter()
+        for _ in range(QUEUED):
+            fn()
+        found.append((time.perf_counter() - start) / QUEUED * 1e6)
+    torch.cuda.synchronize()
+    return float(np.median(found))
+
+
+def launch_costs() -> dict[str, float]:
+    """One row through each operation, at the sizes of Qwen3-1.7B."""
+    import torch
+
+    from hotpath.kernels import reference, rmsnorm, swiglu, w4
+
+    def tensor(*shape: int) -> Any:
+        return torch.randn(*shape, device="cuda", dtype=torch.float16)
+
+    x, y, scale, gate, up = tensor(1, 1, 2048), tensor(1, 1, 2048), tensor(2048), tensor(1, 1, 6144), tensor(1, 1, 6144)
+    dense = tensor(6144, 2048) * 0.05
+    packed = w4.quantize(dense)
+    runs = {
+        "matrix multiply, PyTorch fp16": lambda: torch.nn.functional.linear(x, dense),
+        "matrix multiply, K2": lambda: w4.linear(x, packed),
+        "residual and norm, PyTorch": lambda: reference.residual_rmsnorm(x, y, scale),
+        "residual and norm, K1": lambda: rmsnorm.residual_rmsnorm(x, y, scale),
+        "gate, PyTorch": lambda: reference.swiglu_gate(gate, up),
+        "gate, K3": lambda: swiglu.swiglu_gate(gate, up),
+    }
+    return {name: launch_cost(run) for name, run in runs.items()}
+
+
+def main() -> None:
+    import torch
+    from torch.profiler import ProfilerActivity, profile
+    from transformers import AutoModelForCausalLM, AutoTokenizer, DynamicCache
+
+    from hotpath.measure.timing import CudaClock, measure
+
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--model", type=Path, required=True)
+    ap.add_argument("--out", type=Path, required=True)
+    ap.add_argument("--name", required=True)
+    args = ap.parse_args()
+    ids = AutoTokenizer.from_pretrained(args.model, local_files_only=True)(TEXT)["input_ids"]
+    ids = (ids * ((DECODE_START + DECODE_STEPS) // len(ids) + 1))[: DECODE_START + DECODE_STEPS]
+    tokens = torch.tensor([ids], device="cuda")
+    original = AutoModelForCausalLM.from_pretrained(args.model, dtype=torch.float16, local_files_only=True)
+    original = original.cuda().eval()
+
+    def writing(model: Any) -> Callable[[], None]:
+        cache = DynamicCache(config=model.config)
+        model(tokens[:, :DECODE_START], past_key_values=cache, use_cache=True, logits_to_keep=1)
+
+        def run() -> None:
+            for token in tokens[0, DECODE_START:]:
+                model(token.view(1, 1), past_key_values=cache, use_cache=True)
+            cache.crop(-DECODE_STEPS)  # negative: how many tokens to take off the end
+
+        return run
+
+    with torch.inference_mode():
+        runs = {
+            "original": writing(original),
+            "fused": writing(fuse(share_weights(original))),
+            "w4": writing(fuse(use_w4(share_weights(original), simulated=False))),
+        }
+        times = measure(runs, CudaClock(), rounds=ROUNDS)
+        found = {}
+        for name, run in runs.items():
+            with profile(activities=[ProfilerActivity.CPU, ProfilerActivity.CUDA]) as prof:
+                run()
+                torch.cuda.synchronize()
+            events = [(e.name, e.time_range.elapsed_us()) for e in prof.events() if str(e.device_type).endswith("CUDA")]
+            work = gpu_work(events, DECODE_STEPS)
+            wall = float(np.median(times[name])) / DECODE_STEPS * 1000
+            found[name] = {"ms_per_token": wall, "gpu_share": work["gpu_ms_per_token"] / wall, **work}
+            print(name, json.dumps(found[name], indent=1), flush=True)
+        costs = launch_costs()
+        print(json.dumps(costs, indent=1), flush=True)
+    report = {"manifest": manifest.collect(), "writing": found, "launch_us": costs, "seconds": times}
+    args.out.mkdir(parents=True, exist_ok=True)
+    (args.out / f"{args.name}.json").write_text(json.dumps(report, indent=1) + "\n", encoding="utf-8")
+
+
+if __name__ == "__main__":
+    main()
