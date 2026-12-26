@@ -32,12 +32,17 @@ It also compares two ways to serve the same model, llama.cpp server and vLLM.
 | Quick search against full search, Qwen3-1.7B-Q4_K_M on Intel Xeon 2.20 GHz | **near-best** | both searches picked the same setup |
 | Best llama.cpp setup against the default, Qwen3-1.7B-Q8_0 on Intel Xeon 2.20 GHz (same build, so the settings alone) | **faster** | 1.18x [1.18, 1.19] |
 | Quick search against full search, Qwen3-1.7B-Q8_0 on Intel Xeon 2.20 GHz | **near-best** | both searches picked the same setup |
+| Best llama.cpp setup against the default, Qwen3-1.7B-Q4_K_M on Tesla T4 | **no clear difference** | 1.01x [1.01, 1.01] |
+| Quick search against full search, Qwen3-1.7B-Q4_K_M on Tesla T4 | **near-best** | both searches picked the same setup |
+| Best llama.cpp setup against the default, Qwen3-1.7B-Q8_0 on Tesla T4 | **no clear difference** | 1.01x [1.01, 1.02] |
+| Quick search against full search, Qwen3-1.7B-Q8_0 on Tesla T4 | **near-best** | both searches picked the same setup |
 | Best llama.cpp setup against the default, Qwen3-1.7B-Q4_K_M on Intel Xeon Gold 6142 2.60 GHz (same build, so the settings alone) | **faster** | 1.17x, 1.15x [1.14, 1.18] |
 | Quick search against full search, Qwen3-1.7B-Q4_K_M on Intel Xeon Gold 6142 2.60 GHz | **near-best** | both searches picked the same setup |
 | Best llama.cpp setup against the default, Qwen3-1.7B-Q8_0 on Intel Xeon Gold 6142 2.60 GHz (same build, so the settings alone) | **faster** | 1.24x, 1.07x [1.06, 1.25] |
 | Quick search against full search, Qwen3-1.7B-Q8_0 on Intel Xeon Gold 6142 2.60 GHz | **near-best** | both searches picked the same setup |
 | Best llama.cpp setup against the default, Qwen3-8B-Q4_K_M on Intel Xeon Gold 6142 2.60 GHz | **faster** | 1.24x [1.24, 1.25] |
 | Best llama.cpp setup against the default, Qwen3-8B-Q8_0 on Intel Xeon Gold 6142 2.60 GHz | **faster** | 1.08x [1.07, 1.08] |
+| vLLM against llama.cpp server, fp16, 16 requests at a time | **slower** | 0.83x, 0.84x [0.83, 0.85] |
 | One CPU against both, Qwen3-1.7B-Q4_K_M on Intel Xeon Gold 6142 2.60 GHz | **faster** | 1.17x [1.16, 1.18] |
 | One CPU against both, Qwen3-1.7B-Q8_0 on Intel Xeon Gold 6142 2.60 GHz | **faster** | 1.40x [1.39, 1.41] |
 | One CPU against both, Qwen3-8B-Q4_K_M on Intel Xeon Gold 6142 2.60 GHz | **no clear difference** | 1.03x [1.01, 1.04] |
@@ -45,8 +50,6 @@ It also compares two ways to serve the same model, llama.cpp server and vLLM.
 | llama.cpp server on a CPU, tuned for one request against its defaults, 16 requests at a time | **no clear difference** | 0.96x, 0.98x [0.93, 1.00] |
 
 Above 1x means faster. A result only counts as a difference beyond 2%, in every run.
-
-Not measured yet: serving comparison.
 
 <!-- end of results -->
 
@@ -92,6 +95,8 @@ uv run hotpath recommend --model model.gguf       # search, then measure the win
 
 You need git, CMake and a C++ compiler. The result names the winner, its speedup over the default build with a 95% interval, and every setup that is statistically tied with it.
 
+### On CPUs
+
 The search ran on three CPUs with a 4-bit and an 8-bit Qwen3-1.7B: two small Kaggle machines (AMD EPYC 7B12 and Intel Xeon 2.20 GHz, 4 threads each) and a server with two Intel Xeon Gold 6142 CPUs (64 threads, with AVX-512). The server also ran the larger Qwen3-8B, once.
 
 - **Threads mattered most.** For the 1.7B model every winner used llama.cpp's default AVX2 build, so all of the gain came from the number of threads.
@@ -101,8 +106,32 @@ The search ran on three CPUs with a 4-bit and an 8-bit Qwen3-1.7B: two small Kag
 - **On the two-CPU server, one CPU often beat both.** 16 threads kept on one CPU were 1.13x to 1.40x as fast as 32 threads left to the system for three of four model files, with no clear difference for the fourth. Writing gets faster when the threads and the model share one CPU's memory. Reading the 8B prompt still went faster with both. The tuner doesn't search over this yet.
 - **Settings tuned for one request don't help a busy server.** With 16 requests at a time, llama.cpp server on that machine reached 0.96x and 0.98x of its default throughput with the tuner's pick, which isn't a clear difference. With one request at a time it was about 4% faster. Tune for the load you expect.
 - **A build without modern CPU features is very slow.** With every feature off, the 4-bit model took 7 to 22 times as long and the 8-bit model 2 to 4 times.
-- **The quick search took 30% to 37% of the full search's time** and its picks were as good.
+- **On the CPUs, the quick search took 30% to 37% of the full search's time** and its picks were as good.
 - **One gain isn't stable.** For the 8-bit model on the server, the best setup took about the same time in both runs, but the defaults didn't. So the speedup was 1.24x in one run and 1.07x in the other. Runs kept on one CPU barely varied, so where the system puts threads and memory is a likely cause, but we didn't test that directly.
+
+### On a GPU
+
+On the T4 the defaults were already good. The tuner's pick was about 1% faster, which is too small to count.
+
+- **Building for one GPU type only saves build time.** `cuda-this-gpu` ran at the same speed as the default CUDA build, but compiled in 35 minutes instead of 158 on Kaggle's 4 threads.
+- **Leave flash attention on.** Turning it off took 13% to 15% longer at the default micro-batch. llama.cpp's "auto" already turns it on.
+- **The quick search picked the same setup as the full one,** in 60% of the time for the 4-bit model and 38% for the 8-bit model.
+
+## Two servers: llama.cpp and vLLM
+
+Both served Qwen3-1.7B on one T4, with 512 prompt tokens and 128 output tokens per request. Output tokens per second, from the two passes ([raw data](results/serving)):
+
+| Requests at a time | llama.cpp, fp16 | vLLM, fp16 | llama.cpp, 4-bit | vLLM, 4-bit |
+|---|---|---|---|---|
+| 1 | 60, 60 | 54, 54 | 110, 110 | 36, 36 |
+| 4 | 174, 173 | 148, 148 | 214, 214 | 57, 57 |
+| 16 | 336, 332 | 279, 279 | 366, 359 | 77, 77 |
+
+- **vLLM was slower on this GPU.** We expected it to win with 16 requests at a time, but it reached 0.83x and 0.84x of llama.cpp's throughput.
+- **A likely reason is the GPU's age.** FlashAttention 2 needs a newer GPU than the T4, so vLLM used its Triton attention code instead. K2 showed that Triton doesn't use the T4's matrix units. We didn't test this cause directly, and a newer GPU could reverse the result.
+- **4-bit weights made vLLM slower than its own fp16,** at every load. It used bitsandbytes and llama.cpp used Q4_K_M, so the 4-bit columns compare formats as well as servers.
+
+No request failed. Both servers kept their default scheduling, and vLLM's compiler was on. When 16 requests arrived together, some waited briefly for vLLM to read their prompts. Its cache never came close to full. We didn't tune either server for this load.
 
 ## How it is measured
 
@@ -123,7 +152,8 @@ The GPU work and two of the CPUs are free Kaggle machines, so the kernel results
 - **Triton 3.2 can't compile bf16 on the T4.** That is the last series that listed support for this generation. Versions 3.6 and 3.9 work, although the T4 isn't on their list ([decision 3](decisions.md)).
 - **Kaggle refused a job and the script kept waiting for it.** Kaggle's command line reports success even when the weekly GPU quota is used up. The runner now reads the message and stops.
 - **The tuner first compared itself with too weak a build.** With every CPU feature off, almost anything looks fast. The baseline is now llama.cpp's own portable default ([decision 4](decisions.md)).
-- **Two predictions about the server were off.** We expected 64 threads to be no better than 32, but 64 won for three of four model files. We also expected AVX-512 to help. The build with only AVX-512 added never won, although `native`, which includes it, won on the 8B model.
+- **We expected vLLM to win under load, and it lost.** The numbers are above.
+- **Two predictions about the CPU server were off.** We expected 64 threads to be no better than 32, but 64 won for three of four model files. We also expected AVX-512 to help. The build with only AVX-512 added never won, although `native`, which includes it, won on the 8B model.
 
 ## Reproduce it
 

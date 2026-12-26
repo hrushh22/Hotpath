@@ -155,13 +155,13 @@ Models, builds and profiler traces stay out of git.
 
 ## 9. Done means
 
-- [ ] Q1 to Q4 are answered, whichever way the results go
-- [ ] All kernels pass correctness tests on the T4
-- [ ] Tuned vs generic results exist for at least two machines, with confidence intervals
-- [ ] At least one bottleneck is explained with profiler evidence
+- [x] Q1 to Q4 are answered, whichever way the results go
+- [x] All kernels pass correctness tests on the T4
+- [x] Tuned vs generic results exist for at least two machines, with confidence intervals
+- [x] At least one bottleneck is explained with profiler evidence
 - [ ] One upstream pull request is open
 - [ ] Site is live, CI is green, and README numbers match `results/`
-- [ ] `decisions.md`, `THIRD_PARTY.md` and "What failed" are written
+- [x] `decisions.md`, `THIRD_PARTY.md` and "What failed" are written
 
 ## References
 

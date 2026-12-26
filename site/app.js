@@ -213,6 +213,8 @@ function limitPanel(box, { rows }, peak) {
 const settings = c => `${c.variant} build, micro-batch ${c.ubatch}, ${c.threads} threads, flash attention ${c.flash_attn}`;
 const gain = f => f.winner.variant === f.baseline.variant
   ? `The winner is the default build, so all of the gain comes from the settings. The defaults were ${f.baseline.threads} threads and flash attention "${f.baseline.flash_attn}".`
+  : f.against_baseline_same_settings && f.verdict === 'no clear difference'
+    ? `The defaults were already good here. With the same settings on both, the winning build is ${f.against_baseline_same_settings.speedup.toFixed(2)}x the default build.`
   : f.against_baseline_same_settings
     ? `With the same settings on both, the winning build is ${f.against_baseline_same_settings.speedup.toFixed(2)}x the default build. The rest of the gain comes from the settings.`
     : 'The build and the settings both changed, and the split between them was not measured.';
@@ -262,6 +264,7 @@ function servingPanel(box, { runs, primary, sources }) {
   box.append(el('h3', '', 'Two servers, the same model and the same requests'));
   if (primary && !primary.repeats.length) box.append(el('p', '', 'Main test, fp16 with 16 requests at a time: ' + primary.verdict + '.'));
   else if (primary) box.append(el('p', '', `Main test, fp16 with 16 requests at a time: vLLM reaches ${primary.repeats.map(r => r.speedup.toFixed(2) + 'x').join(' and ')} llama.cpp's throughput in the two passes. Verdict for vLLM: ${primary.verdict}.`));
+  box.append(el('p', '', "A likely reason is the GPU's age. FlashAttention 2 doesn't support the T4, so vLLM used its Triton attention code, and Triton doesn't use this GPU's matrix units. We didn't test that cause directly, and a newer GPU could reverse the result."));
   const out = el('div'); let metric = 'throughput', weights = '';
   const paint = () => {
     if (!weights) return; out.replaceChildren(el('p', '', METRICS[metric][1]));
