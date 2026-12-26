@@ -1,7 +1,7 @@
 {
  "manifest": {
-  "time_utc": "2026-12-26T00:09:57+00:00",
-  "commit": "972fe211fd007a19ec260d2746831d93d0676f49",
+  "time_utc": "2026-12-26T00:20:38+00:00",
+  "commit": "287afb55131f747df5ff3f57c39da6d4ec768d12",
   "arguments": [
    "--out",
    "/kaggle/working",
@@ -138,7 +138,7 @@
  },
  "tests": {
   "ok": true,
-  "tests": 117,
+  "tests": 171,
   "failures": 0,
   "errors": 0,
   "skipped": 0,
@@ -147,6 +147,6 @@
  "nsight_compute": {
   "ok": false,
   "code": 1,
-  "output": "==PROF== Connected to process 199 (/usr/bin/python3.12)\n==ERROR== ERR_NVGPUCTRPERM - The user does not have permission to access NVIDIA GPU Performance Counters on the target device 0. For instructions on enabling permissions and to get more information see https://developer.nvidia.com/ERR_NVGPUCTRPERM\n==PROF== Disconnected from process 199\n/tmp/env-kernels/lib/python3.12/site-packages/triton/knobs.py:504: UserWarning: TRITON_DEFAULT_FP_FUSION is unset: defaulting to FP fusion ENABLED for backward compatibility in Triton 3.9. The default will change to DISABLED in Triton 3.10; set TRITON_DEFAULT_FP_FUSION=1 to keep fusion enabled or =0 to adopt the new default early and silence this warning.\n  warn_once(FP_FUSION_DEFAULT_WARNING)\n"
+  "output": "==PROF== Connected to process 243 (/usr/bin/python3.12)\n==ERROR== ERR_NVGPUCTRPERM - The user does not have permission to access NVIDIA GPU Performance Counters on the target device 0. For instructions on enabling permissions and to get more information see https://developer.nvidia.com/ERR_NVGPUCTRPERM\n==PROF== Disconnected from process 243\n/tmp/env-kernels/lib/python3.12/site-packages/triton/knobs.py:504: UserWarning: TRITON_DEFAULT_FP_FUSION is unset: defaulting to FP fusion ENABLED for backward compatibility in Triton 3.9. The default will change to DISABLED in Triton 3.10; set TRITON_DEFAULT_FP_FUSION=1 to keep fusion enabled or =0 to adopt the new default early and silence this warning.\n  warn_once(FP_FUSION_DEFAULT_WARNING)\n"
  }
 }
