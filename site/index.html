@@ -32,7 +32,7 @@
 
 <section class="band black" id="pack" aria-labelledby="p">
   <h2 id="p">Put a weight in 4 bits and see what it costs</h2>
-  <p>A model's weights usually take 16 bits each. Kernel K2 stores them in 4 and multiplies without unpacking them to memory first. Move the weights: everything below is computed live in your browser with the kernel's own storage format.</p>
+  <p>A model's weights usually take 16 bits each. Kernel K2 stores them in 4 and multiplies. When a model writes one token at a time, it never unpacks them to memory. Move the weights: everything below is computed live in your browser with the kernel's own storage format.</p>
   <div id="weights"></div>
   <div class="controls"><button id="shuffle" type="button">New weights</button><button id="outlier" type="button">Add one large weight</button></div>
   <div class="answers" id="answers" aria-live="polite"></div>
