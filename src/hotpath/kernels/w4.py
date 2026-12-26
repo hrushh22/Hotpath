@@ -23,7 +23,7 @@ import triton.language as tl
 
 ROW_BLOCK = 64  # from results/kernels/tuning_t4.json
 BLOCK_ROWS, BLOCK_COLS = 16, 32  # from the same file
-EXPAND_GROUPS = 4
+EXPAND_GROUPS = 4  # from results/kernels/tuning_expand_t4.json
 
 
 @dataclass(frozen=True)
@@ -129,14 +129,14 @@ def _expand(  # type: ignore[no-untyped-def]
     pairs, cols = tl.arange(0, HALF), tl.arange(0, 2 * HALF)
     dtype = out_ptr.dtype.element_ty
     packed = tl.load(w_ptr + groups[:, None] * HALF + pairs[None, :], mask=mask[:, None], other=0x88)
-    scale = tl.load(scale_ptr + groups, mask=mask, other=0.0).to(dtype).to(tl.float32)
+    scale = tl.load(scale_ptr + groups, mask=mask, other=0.0).to(tl.float32)
     values = tl.join((packed & 0xF).to(tl.float32) - 8.0, (packed >> 4).to(tl.float32) - 8.0)
     weights = tl.reshape(values, (BLOCK, 2 * HALF)) * scale[:, None]
     tl.store(out_ptr + groups[:, None] * (2 * HALF) + cols[None, :], weights.to(dtype), mask=mask[:, None])
 
 
 def expand(weight: W4, dtype: Any, block: int = EXPAND_GROUPS) -> Any:
-    """The same matrix as dequantize, written in one pass."""
+    """The unpacked matrix, written in one pass. Each weight is exact in fp32 and rounded once, to dtype."""
     out = torch.empty(weight.shape, dtype=dtype, device=weight.packed.device)
     groups = weight.scale.numel()
     _expand[(triton.cdiv(groups, block),)](

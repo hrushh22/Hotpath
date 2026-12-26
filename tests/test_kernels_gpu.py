@@ -118,7 +118,7 @@ def test_w4_linear(path: str, dtype: Any, group: int, rows: int, width: int, out
 @pytest.mark.parametrize(("width", "out"), [(128, 1), (256, 33), (2048, 6144)])
 def test_w4_expand_is_exactly_the_unpacked_matrix(dtype: Any, group: int, block: int, width: int, out: int) -> None:
     weight = quantize(random(out, width, dtype=torch.float32, seed=0, scale=0.05), group)
-    assert torch.equal(expand(weight, dtype, block), dequantize(weight, dtype))
+    assert torch.equal(expand(weight, dtype, block), dequantize(weight, torch.float32).to(dtype))
 
 
 def test_w4_linear_keeps_batch_shape_and_matches_the_reference() -> None:
