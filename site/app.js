@@ -186,6 +186,13 @@ function ratios(box, cases, sources) {
 }
 
 const AGAINST = { compile: 'torch.compile', eager: 'plain PyTorch', bitsandbytes: 'bitsandbytes', fp16: 'fp16 weights', unpack: 'unpacking first' };
+function whyPanel(box, { writing, launch_us: launch }) {
+  const o = writing.original, f = writing.fused, w = writing.w4, n = x => x.toFixed(1), extra = launch['matrix multiply, K2'] - launch['matrix multiply, PyTorch fp16'];
+  box.append(el('h3', '', 'Why the gain disappears while writing'), el('p', '', `Python sets the pace here, not the GPU. The original model takes ${n(o.ms_per_token)} ms for each token. Starting its ${o.launches_per_token.toLocaleString('en')} GPU operations takes that whole time, while the GPU works for ${n(o.gpu_ms_per_token)} ms and waits for the rest.`),
+    el('p', '', `K2 takes ${n(extra)} µs longer to start than PyTorch's multiply. A token needs 196 of them, which adds ${n(extra * 196 / 1000)} ms. Measured, adding K2 to the other two kernels costs ${n(w.ms_per_token - f.ms_per_token)} ms.`));
+  box.append(table(['Version', 'Time per token', 'Until the last launch', 'GPU busy', 'GPU operations', 'GPU clock'], [['Original', o], ['K1 and K3', f], ['All three, 4-bit', w]].map(([name, v]) => [name, n(v.ms_per_token) + ' ms', n(v.launching_ms_per_token) + ' ms', n(v.gpu_ms_per_token) + ' ms', v.launches_per_token.toLocaleString('en'), v.clock_mhz + ' MHz'])));
+}
+
 function speedPanel(box, { rows, sources }) {
   const out = el('div'), kept = redraws.length;
   box.append(el('h3', '', 'Each kernel against existing code'));
@@ -292,7 +299,7 @@ const MODEL_ROWS = { 'fused, read prompt': 'K1 and K3, reading', 'fused, generat
 const launches = n => `${n} GPU launch${n === 1 ? '' : 'es'}`;
 function results(data) {
   if (data.speed) { speedPanel($('speed'), data.speed); if (data.probe) limitPanel($('speed'), data.speed, data.probe.gb_per_s); }
-  if (data.model) { const box = $('model'); box.append(el('h3', '', 'Inside Qwen3-1.7B, against the original model')); ratios(box, Object.entries(data.model.summary).map(([label, v]) => ({ label: MODEL_ROWS[label], primary: label.endsWith('generate'), ...v })), data.model.sources); }
+  if (data.model) { const box = $('model'); box.append(el('h3', '', 'Inside Qwen3-1.7B, against the original model')); ratios(box, Object.entries(data.model.summary).map(([label, v]) => ({ label: MODEL_ROWS[label], primary: label.endsWith('generate'), ...v })), data.model.sources); if (data.model.why) whyPanel(box, data.model.why); }
   if (data.tuner) tunerPanel($('tuner'), data.tuner);
   if (data.placement) placementPanel($('placement'), data.placement);
   if (data.serving_cpu) servingCpuPanel($('servingCpu'), data.serving_cpu);

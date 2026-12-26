@@ -1,0 +1,922 @@
+{
+ "manifest": {
+  "time_utc": "2026-12-26T01:47:19+00:00",
+  "commit": "96ddeb9d3becc4f3b709c51ef5b295f351943b75",
+  "arguments": [
+   "--out",
+   "/kaggle/working",
+   "--model",
+   "/tmp/models/base",
+   "--name",
+   "bottleneck_t4"
+  ],
+  "seed": null,
+  "system": "Linux 6.18.67+",
+  "python": "3.12.3",
+  "packages": {
+   "numpy": "2.5.5",
+   "torch": "2.16.0",
+   "triton": "3.9.0",
+   "transformers": "5.20.2",
+   "vllm": null,
+   "bitsandbytes": null
+  },
+  "cpu": {
+   "machine": "x86_64",
+   "logical_cores": 4,
+   "model": "Intel(R) Xeon(R) CPU @ 2.00GHz",
+   "flags": [
+    "3dnowprefetch",
+    "abm",
+    "adx",
+    "aes",
+    "apic",
+    "arat",
+    "arch_capabilities",
+    "avx",
+    "avx2",
+    "avx512bw",
+    "avx512cd",
+    "avx512dq",
+    "avx512f",
+    "avx512vl",
+    "bmi1",
+    "bmi2",
+    "clflush",
+    "clflushopt",
+    "clwb",
+    "cmov",
+    "constant_tsc",
+    "cpuid",
+    "cx16",
+    "cx8",
+    "de",
+    "erms",
+    "f16c",
+    "fma",
+    "fpu",
+    "fsgsbase",
+    "fxsr",
+    "hle",
+    "ht",
+    "hypervisor",
+    "ibpb",
+    "ibrs",
+    "invpcid",
+    "lahf_lm",
+    "lm",
+    "mca",
+    "mce",
+    "md_clear",
+    "mmx",
+    "movbe",
+    "mpx",
+    "msr",
+    "mtrr",
+    "nonstop_tsc",
+    "nopl",
+    "nx",
+    "pae",
+    "pat",
+    "pcid",
+    "pclmulqdq",
+    "pdpe1gb",
+    "pge",
+    "pni",
+    "popcnt",
+    "pse",
+    "pse36",
+    "pti",
+    "rdrand",
+    "rdseed",
+    "rdtscp",
+    "rep_good",
+    "rtm",
+    "sep",
+    "smap",
+    "smep",
+    "ss",
+    "ssbd",
+    "sse",
+    "sse2",
+    "sse4_1",
+    "sse4_2",
+    "ssse3",
+    "stibp",
+    "syscall",
+    "tsc",
+    "tsc_adjust",
+    "tsc_known_freq",
+    "vme",
+    "x2apic",
+    "xgetbv1",
+    "xsave",
+    "xsavec",
+    "xsaveopt",
+    "xsaves",
+    "xtopology"
+   ]
+  },
+  "gpus": [
+   {
+    "name": "Tesla T4",
+    "driver_version": "580.178.04",
+    "memory.total": "15360 MiB",
+    "clocks.max.sm": "1590 MHz",
+    "clocks.max.mem": "5001 MHz",
+    "power.limit": "70.00 W"
+   },
+   {
+    "name": "Tesla T4",
+    "driver_version": "580.178.04",
+    "memory.total": "15360 MiB",
+    "clocks.max.sm": "1590 MHz",
+    "clocks.max.mem": "5001 MHz",
+    "power.limit": "70.00 W"
+   }
+  ]
+ },
+ "writing": {
+  "original": {
+   "ms_per_token": 35.34593740624992,
+   "launching_ms_per_token": 35.40711137499919,
+   "clock_mhz": 1515.0,
+   "power_w": 67.58500000000001,
+   "gpu_ms_per_token": 22.455406999999802,
+   "attention_ms_per_token": 0.8329899687500384,
+   "launches_per_token": 1589.0,
+   "profiles": [
+    {
+     "gpu_ms_per_token": 18.081521000000713,
+     "attention_ms_per_token": 0.45333093749995845,
+     "launches_per_token": 1589.0,
+     "largest": {
+      "std::enable_if<!(false), void>::type internal::gemvx::kernel<int, int, __half, _": {
+       "ms_per_token": 14.462594250000198,
+       "launches_per_token": 197.0
+      },
+      "void at::native::elementwise_kernel<128, 4, at::native::gpu_kernel_impl_nocast<a": {
+       "ms_per_token": 0.6699438437501263,
+       "launches_per_token": 224.0
+      },
+      "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<float, at::native::M": {
+       "ms_per_token": 0.4782581875000195,
+       "launches_per_token": 113.0
+      },
+      "fmha_cutlassF_f16_aligned_32x128_rf_sm75(PyTorchMemEffAttention::AttentionKernel": {
+       "ms_per_token": 0.45333093749995845,
+       "launches_per_token": 28.0
+      },
+      "void at::native::vectorized_elementwise_kernel<4, at::native::converting_copy_ke": {
+       "ms_per_token": 0.37719978124999054,
+       "launches_per_token": 228.0
+      },
+      "void at::native::elementwise_kernel<128, 2, at::native::gpu_kernel_impl_nocast<a": {
+       "ms_per_token": 0.25495609374994055,
+       "launches_per_token": 114.0
+      },
+      "void at::native::vectorized_elementwise_kernel<4, at::native::(anonymous namespa": {
+       "ms_per_token": 0.25104462499999214,
+       "launches_per_token": 141.0
+      },
+      "void at::native::(anonymous namespace)::CatArrayBatchedCopy<at::native::(anonymo": {
+       "ms_per_token": 0.20824331250006534,
+       "launches_per_token": 57.75
+      }
+     }
+    },
+    {
+     "gpu_ms_per_token": 22.7479457499998,
+     "attention_ms_per_token": 0.8485440937499249,
+     "launches_per_token": 1589.0,
+     "largest": {
+      "std::enable_if<!(false), void>::type internal::gemvx::kernel<int, int, __half, _": {
+       "ms_per_token": 16.36044775000029,
+       "launches_per_token": 197.0
+      },
+      "void at::native::elementwise_kernel<128, 4, at::native::gpu_kernel_impl_nocast<a": {
+       "ms_per_token": 1.1802412812501368,
+       "launches_per_token": 224.0
+      },
+      "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<float, at::native::M": {
+       "ms_per_token": 0.8595499062496753,
+       "launches_per_token": 113.0
+      },
+      "fmha_cutlassF_f16_aligned_32x128_rf_sm75(PyTorchMemEffAttention::AttentionKernel": {
+       "ms_per_token": 0.8485440937499249,
+       "launches_per_token": 28.0
+      },
+      "void at::native::vectorized_elementwise_kernel<4, at::native::converting_copy_ke": {
+       "ms_per_token": 0.6611139687499846,
+       "launches_per_token": 228.0
+      },
+      "void at::native::vectorized_elementwise_kernel<4, at::native::(anonymous namespa": {
+       "ms_per_token": 0.44405450000010055,
+       "launches_per_token": 141.0
+      },
+      "void at::native::elementwise_kernel<128, 2, at::native::gpu_kernel_impl_nocast<a": {
+       "ms_per_token": 0.4436013749997815,
+       "launches_per_token": 114.0
+      },
+      "void at::native::(anonymous namespace)::CatArrayBatchedCopy<at::native::(anonymo": {
+       "ms_per_token": 0.3831830624999513,
+       "launches_per_token": 57.75
+      }
+     }
+    },
+    {
+     "gpu_ms_per_token": 22.58300106249966,
+     "attention_ms_per_token": 0.839537406250045,
+     "launches_per_token": 1589.0,
+     "largest": {
+      "std::enable_if<!(false), void>::type internal::gemvx::kernel<int, int, __half, _": {
+       "ms_per_token": 16.249963874999967,
+       "launches_per_token": 197.0
+      },
+      "void at::native::elementwise_kernel<128, 4, at::native::gpu_kernel_impl_nocast<a": {
+       "ms_per_token": 1.1704655624998308,
+       "launches_per_token": 224.0
+      },
+      "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<float, at::native::M": {
+       "ms_per_token": 0.8517735937501986,
+       "launches_per_token": 113.0
+      },
+      "fmha_cutlassF_f16_aligned_32x128_rf_sm75(PyTorchMemEffAttention::AttentionKernel": {
+       "ms_per_token": 0.839537406250045,
+       "launches_per_token": 28.0
+      },
+      "void at::native::vectorized_elementwise_kernel<4, at::native::converting_copy_ke": {
+       "ms_per_token": 0.6557297499999124,
+       "launches_per_token": 228.0
+      },
+      "void at::native::vectorized_elementwise_kernel<4, at::native::(anonymous namespa": {
+       "ms_per_token": 0.4405328437499395,
+       "launches_per_token": 141.0
+      },
+      "void at::native::elementwise_kernel<128, 2, at::native::gpu_kernel_impl_nocast<a": {
+       "ms_per_token": 0.44012371875011647,
+       "launches_per_token": 114.0
+      },
+      "void at::native::(anonymous namespace)::CatArrayBatchedCopy<at::native::(anonymo": {
+       "ms_per_token": 0.3793480000000129,
+       "launches_per_token": 57.75
+      }
+     }
+    },
+    {
+     "gpu_ms_per_token": 22.339441531249513,
+     "attention_ms_per_token": 0.8265935625000745,
+     "launches_per_token": 1589.0,
+     "largest": {
+      "std::enable_if<!(false), void>::type internal::gemvx::kernel<int, int, __half, _": {
+       "ms_per_token": 16.08324740624972,
+       "launches_per_token": 197.0
+      },
+      "void at::native::elementwise_kernel<128, 4, at::native::gpu_kernel_impl_nocast<a": {
+       "ms_per_token": 1.1565788124999588,
+       "launches_per_token": 224.0
+      },
+      "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<float, at::native::M": {
+       "ms_per_token": 0.8412670937498776,
+       "launches_per_token": 113.0
+      },
+      "fmha_cutlassF_f16_aligned_32x128_rf_sm75(PyTorchMemEffAttention::AttentionKernel": {
+       "ms_per_token": 0.8265935625000745,
+       "launches_per_token": 28.0
+      },
+      "void at::native::vectorized_elementwise_kernel<4, at::native::converting_copy_ke": {
+       "ms_per_token": 0.6486035937501082,
+       "launches_per_token": 228.0
+      },
+      "void at::native::vectorized_elementwise_kernel<4, at::native::(anonymous namespa": {
+       "ms_per_token": 0.4354225312500383,
+       "launches_per_token": 141.0
+      },
+      "void at::native::elementwise_kernel<128, 2, at::native::gpu_kernel_impl_nocast<a": {
+       "ms_per_token": 0.4352538437499086,
+       "launches_per_token": 114.0
+      },
+      "void at::native::(anonymous namespace)::CatArrayBatchedCopy<at::native::(anonymo": {
+       "ms_per_token": 0.37454187499994357,
+       "launches_per_token": 57.75
+      }
+     }
+    },
+    {
+     "gpu_ms_per_token": 22.571372468750088,
+     "attention_ms_per_token": 0.8393863750000022,
+     "launches_per_token": 1589.0,
+     "largest": {
+      "std::enable_if<!(false), void>::type internal::gemvx::kernel<int, int, __half, _": {
+       "ms_per_token": 16.24007312500033,
+       "launches_per_token": 197.0
+      },
+      "void at::native::elementwise_kernel<128, 4, at::native::gpu_kernel_impl_nocast<a": {
+       "ms_per_token": 1.1699486562498296,
+       "launches_per_token": 224.0
+      },
+      "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<float, at::native::M": {
+       "ms_per_token": 0.8512465000000253,
+       "launches_per_token": 113.0
+      },
+      "fmha_cutlassF_f16_aligned_32x128_rf_sm75(PyTorchMemEffAttention::AttentionKernel": {
+       "ms_per_token": 0.8393863750000022,
+       "launches_per_token": 28.0
+      },
+      "void at::native::vectorized_elementwise_kernel<4, at::native::converting_copy_ke": {
+       "ms_per_token": 0.6557768124998258,
+       "launches_per_token": 228.0
+      },
+      "void at::native::vectorized_elementwise_kernel<4, at::native::(anonymous namespa": {
+       "ms_per_token": 0.4404585624998406,
+       "launches_per_token": 141.0
+      },
+      "void at::native::elementwise_kernel<128, 2, at::native::gpu_kernel_impl_nocast<a": {
+       "ms_per_token": 0.4400194062501284,
+       "launches_per_token": 114.0
+      },
+      "void at::native::(anonymous namespace)::CatArrayBatchedCopy<at::native::(anonymo": {
+       "ms_per_token": 0.3793100000000627,
+       "launches_per_token": 57.75
+      }
+     }
+    },
+    {
+     "gpu_ms_per_token": 22.12438609375012,
+     "attention_ms_per_token": 0.8147502187499691,
+     "launches_per_token": 1589.0,
+     "largest": {
+      "std::enable_if<!(false), void>::type internal::gemvx::kernel<int, int, __half, _": {
+       "ms_per_token": 15.942165968750162,
+       "launches_per_token": 197.0
+      },
+      "void at::native::elementwise_kernel<128, 4, at::native::gpu_kernel_impl_nocast<a": {
+       "ms_per_token": 1.1431472500002475,
+       "launches_per_token": 224.0
+      },
+      "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<float, at::native::M": {
+       "ms_per_token": 0.8301595937500709,
+       "launches_per_token": 113.0
+      },
+      "fmha_cutlassF_f16_aligned_32x128_rf_sm75(PyTorchMemEffAttention::AttentionKernel": {
+       "ms_per_token": 0.8147502187499691,
+       "launches_per_token": 28.0
+      },
+      "void at::native::vectorized_elementwise_kernel<4, at::native::converting_copy_ke": {
+       "ms_per_token": 0.6414983749999333,
+       "launches_per_token": 228.0
+      },
+      "void at::native::vectorized_elementwise_kernel<4, at::native::(anonymous namespa": {
+       "ms_per_token": 0.43067846874994803,
+       "launches_per_token": 141.0
+      },
+      "void at::native::elementwise_kernel<128, 2, at::native::gpu_kernel_impl_nocast<a": {
+       "ms_per_token": 0.4305196874999586,
+       "launches_per_token": 114.0
+      },
+      "void at::native::(anonymous namespace)::CatArrayBatchedCopy<at::native::(anonymo": {
+       "ms_per_token": 0.3699804062500149,
+       "launches_per_token": 57.75
+      }
+     }
+    }
+   ]
+  },
+  "fused": {
+   "ms_per_token": 36.35153657812573,
+   "launching_ms_per_token": 36.27008200000059,
+   "clock_mhz": 1515.0,
+   "power_w": 66.99,
+   "gpu_ms_per_token": 21.82941534375032,
+   "attention_ms_per_token": 0.845967968749999,
+   "launches_per_token": 1337.0,
+   "profiles": [
+    {
+     "gpu_ms_per_token": 21.7226818750005,
+     "attention_ms_per_token": 0.8396590937500329,
+     "launches_per_token": 1337.0,
+     "largest": {
+      "std::enable_if<!(false), void>::type internal::gemvx::kernel<int, int, __half, _": {
+       "ms_per_token": 16.25977431250015,
+       "launches_per_token": 197.0
+      },
+      "void at::native::elementwise_kernel<128, 4, at::native::gpu_kernel_impl_nocast<a": {
+       "ms_per_token": 1.1707515312500598,
+       "launches_per_token": 224.0
+      },
+      "fmha_cutlassF_f16_aligned_32x128_rf_sm75(PyTorchMemEffAttention::AttentionKernel": {
+       "ms_per_token": 0.8396590937500329,
+       "launches_per_token": 28.0
+      },
+      "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<float, at::native::M": {
+       "ms_per_token": 0.6410845625000641,
+       "launches_per_token": 85.0
+      },
+      "void at::native::vectorized_elementwise_kernel<4, at::native::converting_copy_ke": {
+       "ms_per_token": 0.4949084687499523,
+       "launches_per_token": 172.0
+      },
+      "void at::native::(anonymous namespace)::CatArrayBatchedCopy<at::native::(anonymo": {
+       "ms_per_token": 0.3794490624998876,
+       "launches_per_token": 57.75
+      },
+      "void at::native::elementwise_kernel<128, 2, at::native::gpu_kernel_impl_nocast<a": {
+       "ms_per_token": 0.33359759375028036,
+       "launches_per_token": 86.0
+      },
+      "void at::native::(anonymous namespace)::CatArrayBatchedCopy_vectorized<at::nativ": {
+       "ms_per_token": 0.29915371875009145,
+       "launches_per_token": 55.25
+      }
+     }
+    },
+    {
+     "gpu_ms_per_token": 21.572698687499155,
+     "attention_ms_per_token": 0.8315240312500113,
+     "launches_per_token": 1337.0,
+     "largest": {
+      "std::enable_if<!(false), void>::type internal::gemvx::kernel<int, int, __half, _": {
+       "ms_per_token": 16.150531656249814,
+       "launches_per_token": 197.0
+      },
+      "void at::native::elementwise_kernel<128, 4, at::native::gpu_kernel_impl_nocast<a": {
+       "ms_per_token": 1.1617610625000672,
+       "launches_per_token": 224.0
+      },
+      "fmha_cutlassF_f16_aligned_32x128_rf_sm75(PyTorchMemEffAttention::AttentionKernel": {
+       "ms_per_token": 0.8315240312500113,
+       "launches_per_token": 28.0
+      },
+      "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<float, at::native::M": {
+       "ms_per_token": 0.6361579999999102,
+       "launches_per_token": 85.0
+      },
+      "void at::native::vectorized_elementwise_kernel<4, at::native::converting_copy_ke": {
+       "ms_per_token": 0.49119893749987087,
+       "launches_per_token": 172.0
+      },
+      "void at::native::(anonymous namespace)::CatArrayBatchedCopy<at::native::(anonymo": {
+       "ms_per_token": 0.3760900312500278,
+       "launches_per_token": 57.75
+      },
+      "void at::native::elementwise_kernel<128, 2, at::native::gpu_kernel_impl_nocast<a": {
+       "ms_per_token": 0.3312043124999238,
+       "launches_per_token": 86.0
+      },
+      "void at::native::(anonymous namespace)::CatArrayBatchedCopy_vectorized<at::nativ": {
+       "ms_per_token": 0.29824356249998835,
+       "launches_per_token": 55.25
+      }
+     }
+    },
+    {
+     "gpu_ms_per_token": 22.012329437500036,
+     "attention_ms_per_token": 0.8559771874999252,
+     "launches_per_token": 1337.0,
+     "largest": {
+      "std::enable_if<!(false), void>::type internal::gemvx::kernel<int, int, __half, _": {
+       "ms_per_token": 16.462754468750106,
+       "launches_per_token": 197.0
+      },
+      "void at::native::elementwise_kernel<128, 4, at::native::gpu_kernel_impl_nocast<a": {
+       "ms_per_token": 1.1886153125001024,
+       "launches_per_token": 224.0
+      },
+      "fmha_cutlassF_f16_aligned_32x128_rf_sm75(PyTorchMemEffAttention::AttentionKernel": {
+       "ms_per_token": 0.8559771874999252,
+       "launches_per_token": 28.0
+      },
+      "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<float, at::native::M": {
+       "ms_per_token": 0.6507193124999434,
+       "launches_per_token": 85.0
+      },
+      "void at::native::vectorized_elementwise_kernel<4, at::native::converting_copy_ke": {
+       "ms_per_token": 0.5020902499998775,
+       "launches_per_token": 172.0
+      },
+      "void at::native::(anonymous namespace)::CatArrayBatchedCopy<at::native::(anonymo": {
+       "ms_per_token": 0.38583043750017454,
+       "launches_per_token": 57.75
+      },
+      "void at::native::elementwise_kernel<128, 2, at::native::gpu_kernel_impl_nocast<a": {
+       "ms_per_token": 0.33827928125016676,
+       "launches_per_token": 86.0
+      },
+      "void at::native::(anonymous namespace)::CatArrayBatchedCopy_vectorized<at::nativ": {
+       "ms_per_token": 0.30405631249995824,
+       "launches_per_token": 55.25
+      }
+     }
+    },
+    {
+     "gpu_ms_per_token": 21.936148812500136,
+     "attention_ms_per_token": 0.8522768437499652,
+     "launches_per_token": 1337.0,
+     "largest": {
+      "std::enable_if<!(false), void>::type internal::gemvx::kernel<int, int, __half, _": {
+       "ms_per_token": 16.40672634374973,
+       "launches_per_token": 197.0
+      },
+      "void at::native::elementwise_kernel<128, 4, at::native::gpu_kernel_impl_nocast<a": {
+       "ms_per_token": 1.1847470312501573,
+       "launches_per_token": 224.0
+      },
+      "fmha_cutlassF_f16_aligned_32x128_rf_sm75(PyTorchMemEffAttention::AttentionKernel": {
+       "ms_per_token": 0.8522768437499652,
+       "launches_per_token": 28.0
+      },
+      "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<float, at::native::M": {
+       "ms_per_token": 0.6482536562500466,
+       "launches_per_token": 85.0
+      },
+      "void at::native::vectorized_elementwise_kernel<4, at::native::converting_copy_ke": {
+       "ms_per_token": 0.500204968750128,
+       "launches_per_token": 172.0
+      },
+      "void at::native::(anonymous namespace)::CatArrayBatchedCopy<at::native::(anonymo": {
+       "ms_per_token": 0.3842615312501839,
+       "launches_per_token": 57.75
+      },
+      "void at::native::elementwise_kernel<128, 2, at::native::gpu_kernel_impl_nocast<a": {
+       "ms_per_token": 0.3371942500000139,
+       "launches_per_token": 86.0
+      },
+      "void at::native::(anonymous namespace)::CatArrayBatchedCopy_vectorized<at::nativ": {
+       "ms_per_token": 0.30273784374992074,
+       "launches_per_token": 55.25
+      }
+     }
+    },
+    {
+     "gpu_ms_per_token": 21.394201374999913,
+     "attention_ms_per_token": 0.8211171562501102,
+     "launches_per_token": 1337.0,
+     "largest": {
+      "std::enable_if<!(false), void>::type internal::gemvx::kernel<int, int, __half, _": {
+       "ms_per_token": 16.025997093749776,
+       "launches_per_token": 197.0
+      },
+      "void at::native::elementwise_kernel<128, 4, at::native::gpu_kernel_impl_nocast<a": {
+       "ms_per_token": 1.1505762187500133,
+       "launches_per_token": 224.0
+      },
+      "fmha_cutlassF_f16_aligned_32x128_rf_sm75(PyTorchMemEffAttention::AttentionKernel": {
+       "ms_per_token": 0.8211171562501102,
+       "launches_per_token": 28.0
+      },
+      "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<float, at::native::M": {
+       "ms_per_token": 0.6299301874999184,
+       "launches_per_token": 85.0
+      },
+      "void at::native::vectorized_elementwise_kernel<4, at::native::converting_copy_ke": {
+       "ms_per_token": 0.4866818124997593,
+       "launches_per_token": 172.0
+      },
+      "void at::native::(anonymous namespace)::CatArrayBatchedCopy<at::native::(anonymo": {
+       "ms_per_token": 0.37214959374993223,
+       "launches_per_token": 57.75
+      },
+      "void at::native::elementwise_kernel<128, 2, at::native::gpu_kernel_impl_nocast<a": {
+       "ms_per_token": 0.32824878125016327,
+       "launches_per_token": 86.0
+      },
+      "void at::native::(anonymous namespace)::CatArrayBatchedCopy_vectorized<at::nativ": {
+       "ms_per_token": 0.29622540624999233,
+       "launches_per_token": 55.25
+      }
+     }
+    },
+    {
+     "gpu_ms_per_token": 22.06521843749947,
+     "attention_ms_per_token": 0.8585584375000185,
+     "launches_per_token": 1337.0,
+     "largest": {
+      "std::enable_if<!(false), void>::type internal::gemvx::kernel<int, int, __half, _": {
+       "ms_per_token": 16.500027749999983,
+       "launches_per_token": 197.0
+      },
+      "void at::native::elementwise_kernel<128, 4, at::native::gpu_kernel_impl_nocast<a": {
+       "ms_per_token": 1.1918914999996184,
+       "launches_per_token": 224.0
+      },
+      "fmha_cutlassF_f16_aligned_32x128_rf_sm75(PyTorchMemEffAttention::AttentionKernel": {
+       "ms_per_token": 0.8585584375000185,
+       "launches_per_token": 28.0
+      },
+      "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<float, at::native::M": {
+       "ms_per_token": 0.652251187499949,
+       "launches_per_token": 85.0
+      },
+      "void at::native::vectorized_elementwise_kernel<4, at::native::converting_copy_ke": {
+       "ms_per_token": 0.5031099062497991,
+       "launches_per_token": 172.0
+      },
+      "void at::native::(anonymous namespace)::CatArrayBatchedCopy<at::native::(anonymo": {
+       "ms_per_token": 0.38683474999997375,
+       "launches_per_token": 57.75
+      },
+      "void at::native::elementwise_kernel<128, 2, at::native::gpu_kernel_impl_nocast<a": {
+       "ms_per_token": 0.33919931250002194,
+       "launches_per_token": 86.0
+      },
+      "void at::native::(anonymous namespace)::CatArrayBatchedCopy_vectorized<at::nativ": {
+       "ms_per_token": 0.3056661874998808,
+       "launches_per_token": 55.25
+      }
+     }
+    }
+   ]
+  },
+  "w4": {
+   "ms_per_token": 40.01546556250002,
+   "launching_ms_per_token": 39.6563419531244,
+   "clock_mhz": 1125.0,
+   "power_w": 43.24,
+   "gpu_ms_per_token": 21.25818937500008,
+   "attention_ms_per_token": 0.9634185156249575,
+   "launches_per_token": 1337.0,
+   "profiles": [
+    {
+     "gpu_ms_per_token": 21.257858249999376,
+     "attention_ms_per_token": 0.9632759374999352,
+     "launches_per_token": 1337.0,
+     "largest": {
+      "_row": {
+       "ms_per_token": 12.152952624999799,
+       "launches_per_token": 196.0
+      },
+      "std::enable_if<!(false), void>::type internal::gemvx::kernel<int, int, __half, _": {
+       "ms_per_token": 3.020345562500009,
+       "launches_per_token": 1.0
+      },
+      "void at::native::elementwise_kernel<128, 4, at::native::gpu_kernel_impl_nocast<a": {
+       "ms_per_token": 1.2866649375001946,
+       "launches_per_token": 224.0
+      },
+      "fmha_cutlassF_f16_aligned_32x128_rf_sm75(PyTorchMemEffAttention::AttentionKernel": {
+       "ms_per_token": 0.9632759374999352,
+       "launches_per_token": 28.0
+      },
+      "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<float, at::native::M": {
+       "ms_per_token": 0.7370594374999776,
+       "launches_per_token": 85.0
+      },
+      "void at::native::vectorized_elementwise_kernel<4, at::native::converting_copy_ke": {
+       "ms_per_token": 0.5444470624998364,
+       "launches_per_token": 172.0
+      },
+      "void at::native::(anonymous namespace)::CatArrayBatchedCopy<at::native::(anonymo": {
+       "ms_per_token": 0.4210879687501305,
+       "launches_per_token": 57.75
+      },
+      "void at::native::elementwise_kernel<128, 2, at::native::gpu_kernel_impl_nocast<a": {
+       "ms_per_token": 0.3624775937498511,
+       "launches_per_token": 86.0
+      }
+     }
+    },
+    {
+     "gpu_ms_per_token": 21.260237656250332,
+     "attention_ms_per_token": 0.9633479062500555,
+     "launches_per_token": 1337.0,
+     "largest": {
+      "_row": {
+       "ms_per_token": 12.155118906249957,
+       "launches_per_token": 196.0
+      },
+      "std::enable_if<!(false), void>::type internal::gemvx::kernel<int, int, __half, _": {
+       "ms_per_token": 3.0201923750000046,
+       "launches_per_token": 1.0
+      },
+      "void at::native::elementwise_kernel<128, 4, at::native::gpu_kernel_impl_nocast<a": {
+       "ms_per_token": 1.2864792500000255,
+       "launches_per_token": 224.0
+      },
+      "fmha_cutlassF_f16_aligned_32x128_rf_sm75(PyTorchMemEffAttention::AttentionKernel": {
+       "ms_per_token": 0.9633479062500555,
+       "launches_per_token": 28.0
+      },
+      "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<float, at::native::M": {
+       "ms_per_token": 0.7371661250000858,
+       "launches_per_token": 85.0
+      },
+      "void at::native::vectorized_elementwise_kernel<4, at::native::converting_copy_ke": {
+       "ms_per_token": 0.5445450312502084,
+       "launches_per_token": 172.0
+      },
+      "void at::native::(anonymous namespace)::CatArrayBatchedCopy<at::native::(anonymo": {
+       "ms_per_token": 0.4210240625000955,
+       "launches_per_token": 57.75
+      },
+      "void at::native::elementwise_kernel<128, 2, at::native::gpu_kernel_impl_nocast<a": {
+       "ms_per_token": 0.36248493749989413,
+       "launches_per_token": 86.0
+      }
+     }
+    },
+    {
+     "gpu_ms_per_token": 21.258043062499784,
+     "attention_ms_per_token": 0.9634283124999561,
+     "launches_per_token": 1337.0,
+     "largest": {
+      "_row": {
+       "ms_per_token": 12.152876968749686,
+       "launches_per_token": 196.0
+      },
+      "std::enable_if<!(false), void>::type internal::gemvx::kernel<int, int, __half, _": {
+       "ms_per_token": 3.0198218437500035,
+       "launches_per_token": 1.0
+      },
+      "void at::native::elementwise_kernel<128, 4, at::native::gpu_kernel_impl_nocast<a": {
+       "ms_per_token": 1.2867363749999225,
+       "launches_per_token": 224.0
+      },
+      "fmha_cutlassF_f16_aligned_32x128_rf_sm75(PyTorchMemEffAttention::AttentionKernel": {
+       "ms_per_token": 0.9634283124999561,
+       "launches_per_token": 28.0
+      },
+      "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<float, at::native::M": {
+       "ms_per_token": 0.7372782500000361,
+       "launches_per_token": 85.0
+      },
+      "void at::native::vectorized_elementwise_kernel<4, at::native::converting_copy_ke": {
+       "ms_per_token": 0.5445849375002138,
+       "launches_per_token": 172.0
+      },
+      "void at::native::(anonymous namespace)::CatArrayBatchedCopy<at::native::(anonymo": {
+       "ms_per_token": 0.4210182500000268,
+       "launches_per_token": 57.75
+      },
+      "void at::native::elementwise_kernel<128, 2, at::native::gpu_kernel_impl_nocast<a": {
+       "ms_per_token": 0.36258931249997944,
+       "launches_per_token": 86.0
+      }
+     }
+    },
+    {
+     "gpu_ms_per_token": 21.258335687500377,
+     "attention_ms_per_token": 0.963508906250109,
+     "launches_per_token": 1337.0,
+     "largest": {
+      "_row": {
+       "ms_per_token": 12.151531093750034,
+       "launches_per_token": 196.0
+      },
+      "std::enable_if<!(false), void>::type internal::gemvx::kernel<int, int, __half, _": {
+       "ms_per_token": 3.0204344375000036,
+       "launches_per_token": 1.0
+      },
+      "void at::native::elementwise_kernel<128, 4, at::native::gpu_kernel_impl_nocast<a": {
+       "ms_per_token": 1.2862529375001965,
+       "launches_per_token": 224.0
+      },
+      "fmha_cutlassF_f16_aligned_32x128_rf_sm75(PyTorchMemEffAttention::AttentionKernel": {
+       "ms_per_token": 0.963508906250109,
+       "launches_per_token": 28.0
+      },
+      "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<float, at::native::M": {
+       "ms_per_token": 0.7374804687501172,
+       "launches_per_token": 85.0
+      },
+      "void at::native::vectorized_elementwise_kernel<4, at::native::converting_copy_ke": {
+       "ms_per_token": 0.5447658437501175,
+       "launches_per_token": 172.0
+      },
+      "void at::native::(anonymous namespace)::CatArrayBatchedCopy<at::native::(anonymo": {
+       "ms_per_token": 0.42108812499996545,
+       "launches_per_token": 57.75
+      },
+      "void at::native::elementwise_kernel<128, 2, at::native::gpu_kernel_impl_nocast<a": {
+       "ms_per_token": 0.36262406250014667,
+       "launches_per_token": 86.0
+      }
+     }
+    },
+    {
+     "gpu_ms_per_token": 21.258382031249177,
+     "attention_ms_per_token": 0.9635111249999955,
+     "launches_per_token": 1337.0,
+     "largest": {
+      "_row": {
+       "ms_per_token": 12.153187437499621,
+       "launches_per_token": 196.0
+      },
+      "std::enable_if<!(false), void>::type internal::gemvx::kernel<int, int, __half, _": {
+       "ms_per_token": 3.0202267187499983,
+       "launches_per_token": 1.0
+      },
+      "void at::native::elementwise_kernel<128, 4, at::native::gpu_kernel_impl_nocast<a": {
+       "ms_per_token": 1.2866020312497897,
+       "launches_per_token": 224.0
+      },
+      "fmha_cutlassF_f16_aligned_32x128_rf_sm75(PyTorchMemEffAttention::AttentionKernel": {
+       "ms_per_token": 0.9635111249999955,
+       "launches_per_token": 28.0
+      },
+      "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<float, at::native::M": {
+       "ms_per_token": 0.7372710624998879,
+       "launches_per_token": 85.0
+      },
+      "void at::native::vectorized_elementwise_kernel<4, at::native::converting_copy_ke": {
+       "ms_per_token": 0.5444842812498608,
+       "launches_per_token": 172.0
+      },
+      "void at::native::(anonymous namespace)::CatArrayBatchedCopy<at::native::(anonymo": {
+       "ms_per_token": 0.42087215624983754,
+       "launches_per_token": 57.75
+      },
+      "void at::native::elementwise_kernel<128, 2, at::native::gpu_kernel_impl_nocast<a": {
+       "ms_per_token": 0.3625314999999915,
+       "launches_per_token": 86.0
+      }
+     }
+    },
+    {
+     "gpu_ms_per_token": 21.257371000000457,
+     "attention_ms_per_token": 0.9634087187499588,
+     "launches_per_token": 1337.0,
+     "largest": {
+      "_row": {
+       "ms_per_token": 12.152284000000055,
+       "launches_per_token": 196.0
+      },
+      "std::enable_if<!(false), void>::type internal::gemvx::kernel<int, int, __half, _": {
+       "ms_per_token": 3.0200165625000133,
+       "launches_per_token": 1.0
+      },
+      "void at::native::elementwise_kernel<128, 4, at::native::gpu_kernel_impl_nocast<a": {
+       "ms_per_token": 1.2863551875000292,
+       "launches_per_token": 224.0
+      },
+      "fmha_cutlassF_f16_aligned_32x128_rf_sm75(PyTorchMemEffAttention::AttentionKernel": {
+       "ms_per_token": 0.9634087187499588,
+       "launches_per_token": 28.0
+      },
+      "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<float, at::native::M": {
+       "ms_per_token": 0.7370218124999149,
+       "launches_per_token": 85.0
+      },
+      "void at::native::vectorized_elementwise_kernel<4, at::native::converting_copy_ke": {
+       "ms_per_token": 0.5444686249999623,
+       "launches_per_token": 172.0
+      },
+      "void at::native::(anonymous namespace)::CatArrayBatchedCopy<at::native::(anonymo": {
+       "ms_per_token": 0.42095396874998925,
+       "launches_per_token": 57.75
+      },
+      "void at::native::elementwise_kernel<128, 2, at::native::gpu_kernel_impl_nocast<a": {
+       "ms_per_token": 0.36262837500024514,
+       "launches_per_token": 86.0
+      }
+     }
+    }
+   ]
+  }
+ },
+ "launch_us": {
+  "matrix multiply, PyTorch fp16": 21.132735000151115,
+  "matrix multiply, K2": 41.553840000290165,
+  "residual and norm, PyTorch": 99.13054500003682,
+  "residual and norm, K1": 51.41571499990505,
+  "gate, PyTorch": 16.570985000043947,
+  "gate, K3": 39.17930499994782
+ },
+ "seconds": {
+  "original": [
+   1.1166700420000097,
+   1.1802236830000084,
+   1.1817244629999664,
+   1.1647832030000131,
+   1.1389213900000072,
+   1.1083024189999833,
+   1.1093186410000158,
+   1.124927891000027,
+   1.1308538590000126,
+   1.131286134999982
+  ],
+  "fused": [
+   1.137551290000033,
+   1.1637074540000185,
+   1.1763084020000178,
+   1.249560687999974,
+   1.1509723269999768,
+   1.142043779000005,
+   1.1627908870000283,
+   1.1674650570000153,
+   1.1948308830000087,
+   1.1607137230000149
+  ],
+  "w4": [
+   1.2777174059999652,
+   1.2833255770000278,
+   1.3321097110000437,
+   1.347768842999983,
+   1.278126814000018,
+   1.2838989690000062,
+   1.2616100669999923,
+   1.2828629819999833,
+   1.2657389770000123,
+   1.2650025739999933
+  ]
+ }
+}

@@ -107,7 +107,17 @@ def model(results: Path) -> dict[str, Any] | None:
     if report is None:
         return None
     outputs = [r["outputs"] for r in report["repeats"]]
-    return {"sources": ["results/kernels/model_t4.json"], "summary": report["summary"], "outputs": outputs}
+    found: dict[str, Any] = {
+        "sources": ["results/kernels/model_t4.json"],
+        "summary": report["summary"],
+        "outputs": outputs,
+        "why": None,
+    }
+    if profile := load(results / "kernels/bottleneck_t4.json"):
+        found["sources"].append("results/kernels/bottleneck_t4.json")
+        writing = {n: {k: v for k, v in w.items() if k != "profiles"} for n, w in profile["writing"].items()}
+        found["why"] = {"writing": writing, "launch_us": profile["launch_us"]}
+    return found
 
 
 def _best_per_build(report: Mapping[str, Any]) -> list[dict[str, Any]]:

@@ -62,6 +62,25 @@ Losses are listed like wins. The comparisons and the rules for calling something
 
 The [code](src/hotpath/kernels) is tested on the GPU against a float64 calculation, over odd sizes, strides and number formats.
 
+### Why K2 wins alone and loses inside the model
+
+K2 multiplies one row 1.5x to 1.6x as fast as bitsandbytes, yet Qwen3-1.7B writes text about 10% slower with all three kernels. We profiled it on the T4 ([raw data](results/kernels/bottleneck_t4.json)):
+
+| Version | Time per token | Until the last launch | GPU busy | GPU operations | GPU clock |
+|---|---|---|---|---|---|
+| Original | 35.4 ms | 35.4 ms | 22.5 ms | 1,589 | 1515 MHz |
+| K1 and K3 | 36.4 ms | 36.3 ms | 21.8 ms | 1,337 | 1515 MHz |
+| All three, 4-bit weights | 40.0 ms | 39.7 ms | 21.3 ms | 1,337 | 1125 MHz |
+
+- **Python sets the pace.** Starting the GPU operations takes as long as the whole step, so the GPU waits and a faster kernel can't show.
+- **K2 costs more to start:** 42 µs against 21 µs for PyTorch's multiply. With 196 multiplies per token that predicts 4.0 ms more. Adding K2 to the other two kernels cost 3.7 ms.
+- **The GPU slows itself down.** With 4-bit weights it ran at 1125 MHz instead of 1515 MHz, which hides part of what K2 saves.
+- **Not explained:** K1 is cheaper to start than the steps it replaces, so K1 and K3 should have saved about 0.7 ms. They cost 1.0 ms.
+
+So on this GPU, for one user and a model this size, starting fewer operations from Python matters more than faster kernels. Runtimes such as llama.cpp avoid that cost by not using Python for each step.
+
+Prompt reading is different: with 512 tokens at once each operation is larger, and K1 and K3 made it 1.05x as fast.
+
 ## Tune llama.cpp on your machine
 
 ```bash
@@ -97,6 +116,10 @@ The GPU work and two of the CPUs are free Kaggle machines, so the kernel results
 
 ## What failed
 
+- **K2's first path for many rows was about 70 times slower than fp16 weights.** Triton 3.9 doesn't use the T4's matrix units (tensor cores), but PyTorch's library does. K2 now unpacks the weights in one pass and lets PyTorch multiply ([decision 10](decisions.md)). It still loses to bitsandbytes at 32 rows.
+- **K2 didn't make the model faster.** The reason is above.
+- **Nsight Compute isn't allowed on Kaggle's GPUs,** so there are no hardware counters. We used PyTorch's profiler and our own timings.
+- **Our first two profiles were wrong.** The profiler slowed down a timing that ran after it, and the GPU changed its clock between versions. The final one times first, profiles last and records the clock.
 - **Triton 3.2 can't compile bf16 on the T4.** That is the last series that listed support for this generation. Versions 3.6 and 3.9 work, although the T4 isn't on their list ([decision 3](decisions.md)).
 - **Kaggle refused a job and the script kept waiting for it.** Kaggle's command line reports success even when the weekly GPU quota is used up. The runner now reads the message and stops.
 - **The tuner first compared itself with too weak a build.** With every CPU feature off, almost anything looks fast. The baseline is now llama.cpp's own portable default ([decision 4](decisions.md)).
@@ -112,7 +135,7 @@ uv run --group kaggle python scripts/kaggle_job.py kernel-speed --wait
 
 On a large Linux server, `HOTPATH_COMMIT=$(git rev-parse HEAD) python3 scripts/cpu_server.py FOLDER` runs the CPU experiments and keeps everything it creates in that folder.
 
-The Kaggle command needs an account and `KAGGLE_API_TOKEN`. The other jobs are `kernel-tests`, `model-speed`, `tuner-gpu` and `serving`.
+The Kaggle command needs an account and `KAGGLE_API_TOKEN`. The other jobs are `kernel-tests`, `kernel-tuning`, `model-speed`, `bottleneck`, `tuner-gpu` and `serving`.
 
 More: [plan](plan.md), [decisions](decisions.md), [pre-registration](evals/preregistration.md), [third-party software](THIRD_PARTY.md).
 
